@@ -1,16 +1,47 @@
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
-  Clock3,
+  ClipboardCheck,
   FileText,
+  CalendarCheck,
   NotebookPen,
   Plus,
+  RotateCcw,
   Search,
+  TrendingUp,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { getDocuments } from "../services/documentService";
 import { getNotes } from "../services/noteService";
+import { getProgressSummary } from "../services/progressService";
+
+const PRACTICE_ITEMS = [
+  {
+    to: "/quiz",
+    label: "Take a quiz",
+    text: "MCQ or written, scored with feedback",
+    icon: ClipboardCheck,
+  },
+  {
+    to: "/plans",
+    label: "Study plans",
+    text: "Plan what to study and track it",
+    icon: CalendarCheck,
+  },
+  {
+    to: "/study-cards",
+    label: "Study cards",
+    text: "Review flashcards that are due",
+    icon: RotateCcw,
+  },
+  {
+    to: "/progress",
+    label: "Your progress",
+    text: "Scores, weak topics and streaks",
+    icon: TrendingUp,
+  },
+];
 
 function SkeletonCard() {
   return (
@@ -39,6 +70,7 @@ function Dashboard({ user }) {
 
   const [documents, setDocuments] = useState([]);
   const [notes, setNotes] = useState([]);
+  const [progress, setProgress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -48,13 +80,16 @@ function Dashboard({ user }) {
         const token = localStorage.getItem("token");
         if (!token) return;
 
-        const [documentsData, notesData] = await Promise.all([
+        const [documentsData, notesData, progressData] = await Promise.all([
           getDocuments(token),
           getNotes(token),
+          // Progress is a bonus: if it fails, the rest of the dashboard still loads.
+          getProgressSummary(token).catch(() => null),
         ]);
 
         setDocuments(documentsData.documents || []);
         setNotes(notesData.notes || []);
+        setProgress(progressData);
       } catch (error) {
         console.error("Failed to load dashboard:", error);
         setLoadError("Some of your data couldn't be loaded. Try refreshing.");
@@ -106,7 +141,10 @@ function Dashboard({ user }) {
             onClick={() => navigate("/workspace")}
             className="group flex items-center justify-center gap-2 rounded-lg bg-[#22201A] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#3A362C]"
           >
-            <Plus size={14} className="transition-transform group-hover:rotate-90" />
+            <Plus
+              size={14}
+              className="transition-transform group-hover:rotate-90"
+            />
             New research
           </button>
         </header>
@@ -146,7 +184,9 @@ function Dashboard({ user }) {
                 <p className="mt-1 text-2xl font-semibold tracking-tight text-[#22201A]">
                   {documents.length}
                 </p>
-                <p className="mt-1 text-[10px] text-[#A09A8B]">Documents and videos</p>
+                <p className="mt-1 text-[10px] text-[#A09A8B]">
+                  Documents and videos
+                </p>
               </button>
 
               <button
@@ -169,7 +209,9 @@ function Dashboard({ user }) {
                 <p className="mt-1 text-2xl font-semibold tracking-tight text-[#22201A]">
                   {notes.length}
                 </p>
-                <p className="mt-1 text-[10px] text-[#A09A8B]">AI-generated study notes</p>
+                <p className="mt-1 text-[10px] text-[#A09A8B]">
+                  AI-generated study notes
+                </p>
               </button>
 
               <button
@@ -189,19 +231,90 @@ function Dashboard({ user }) {
                 <p className="mt-4 text-[10px] font-medium uppercase tracking-[0.12em] text-[#8A8473]">
                   Research
                 </p>
-                <p className="mt-1 text-sm font-semibold text-[#22201A]">Search your knowledge</p>
-                <p className="mt-1 text-[10px] text-[#A09A8B]">Find information across your workspace</p>
+                <p className="mt-1 text-sm font-semibold text-[#22201A]">
+                  Search your knowledge
+                </p>
+                <p className="mt-1 text-[10px] text-[#A09A8B]">
+                  Find information across your workspace
+                </p>
               </button>
             </>
           )}
+        </section>
+
+        {!loading && progress && progress.stats.totals.attempts > 0 && (
+          <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              {
+                label: "Streak",
+                value: `${progress.stats.streak.current} ${progress.stats.streak.current === 1 ? "day" : "days"}`,
+              },
+              {
+                label: "Average score",
+                value: `${progress.stats.totals.average}%`,
+              },
+              { label: "Quizzes taken", value: progress.stats.totals.attempts },
+              { label: "Cards due", value: progress.flashcards.due },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => navigate("/progress")}
+                className="rounded-xl border border-[#E6E1D3] bg-white px-4 py-3 text-left transition hover:border-[#D4C5AA] hover:shadow-sm"
+              >
+                <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#8A8473]">
+                  {item.label}
+                </p>
+                <p className="mt-1 text-lg font-semibold tracking-tight text-[#22201A]">
+                  {item.value}
+                </p>
+              </button>
+            ))}
+          </section>
+        )}
+
+        <section className="mt-8">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="h-px w-4 bg-[#BD7B24]" />
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#BD7B24]">
+              Practice
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {PRACTICE_ITEMS.map(({ to, label, text, icon: Icon }) => (
+              <button
+                key={to}
+                type="button"
+                onClick={() => navigate(to)}
+                className="group flex items-start gap-3 rounded-xl border border-[#E6E1D3] bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#D4C5AA] hover:shadow-md"
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F3EFE4] text-[#BD7B24]">
+                  <Icon size={17} strokeWidth={1.8} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#22201A]">
+                    {label}
+                  </p>
+                  <p className="mt-1 text-[10px] leading-4 text-[#A09A8B]">
+                    {text}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
         </section>
 
         <section className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_1fr]">
           <div className="overflow-hidden rounded-2xl border border-[#E6E1D3] bg-white shadow-[0_1px_2px_rgba(34,32,26,0.02)]">
             <div className="flex items-center justify-between border-b border-[#E6E1D3] px-5 py-4">
               <div>
-                <h2 className="text-sm font-semibold text-[#22201A]">Recent sources</h2>
-                <p className="mt-0.5 text-[10px] text-[#8A8473]">Your latest uploaded sources</p>
+                <h2 className="text-sm font-semibold text-[#22201A]">
+                  Recent sources
+                </h2>
+                <p className="mt-0.5 text-[10px] text-[#8A8473]">
+                  Your latest uploaded sources
+                </p>
               </div>
               <button
                 type="button"
@@ -224,7 +337,9 @@ function Dashboard({ user }) {
                 <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFE4] text-[#A09A8B]">
                   <FileText size={19} />
                 </div>
-                <p className="mt-3 text-xs font-semibold text-[#22201A]">No sources yet</p>
+                <p className="mt-3 text-xs font-semibold text-[#22201A]">
+                  No sources yet
+                </p>
                 <p className="mx-auto mt-1 max-w-xs text-[10px] leading-4 text-[#8A8473]">
                   Add your first source to begin researching.
                 </p>
@@ -249,13 +364,22 @@ function Dashboard({ user }) {
                       <FileText size={16} strokeWidth={1.8} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-[#22201A]">{document.name}</p>
+                      <p className="truncate text-xs font-medium text-[#22201A]">
+                        {document.name}
+                      </p>
                       <p className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.08em] text-[#A09A8B]">
-                        {document.sourceType || document.contentType || "Source"}
+                        {document.sourceType ||
+                          document.contentType ||
+                          "Source"}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[9px] text-[#A09A8B]">{formatDate(document.createdAt)}</span>
-                    <ArrowUpRight size={12} className="hidden text-[#B1AA9A] transition group-hover:text-[#BD7B24] sm:block" />
+                    <span className="shrink-0 text-[9px] text-[#A09A8B]">
+                      {formatDate(document.createdAt)}
+                    </span>
+                    <ArrowUpRight
+                      size={12}
+                      className="hidden text-[#B1AA9A] transition group-hover:text-[#BD7B24] sm:block"
+                    />
                   </button>
                 ))}
               </div>
@@ -265,8 +389,12 @@ function Dashboard({ user }) {
           <div className="overflow-hidden rounded-2xl border border-[#E6E1D3] bg-white shadow-[0_1px_2px_rgba(34,32,26,0.02)]">
             <div className="flex items-center justify-between border-b border-[#E6E1D3] px-5 py-4">
               <div>
-                <h2 className="text-sm font-semibold text-[#22201A]">Recent notes</h2>
-                <p className="mt-0.5 text-[10px] text-[#8A8473]">Your latest generated notes</p>
+                <h2 className="text-sm font-semibold text-[#22201A]">
+                  Recent notes
+                </h2>
+                <p className="mt-0.5 text-[10px] text-[#8A8473]">
+                  Your latest generated notes
+                </p>
               </div>
               <button
                 type="button"
@@ -289,7 +417,9 @@ function Dashboard({ user }) {
                 <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFE4] text-[#A09A8B]">
                   <NotebookPen size={19} />
                 </div>
-                <p className="mt-3 text-xs font-semibold text-[#22201A]">No notes yet</p>
+                <p className="mt-3 text-xs font-semibold text-[#22201A]">
+                  No notes yet
+                </p>
                 <p className="mx-auto mt-1 max-w-xs text-[10px] leading-4 text-[#8A8473]">
                   Generate notes from your video sources.
                 </p>
@@ -307,11 +437,20 @@ function Dashboard({ user }) {
                       <NotebookPen size={16} strokeWidth={1.8} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-[#22201A]">{note.title || "Generated Notes"}</p>
-                      <p className="mt-0.5 truncate text-[9px] text-[#A09A8B]">{note.document?.name || "Study notes"}</p>
+                      <p className="truncate text-xs font-medium text-[#22201A]">
+                        {note.title || "Generated Notes"}
+                      </p>
+                      <p className="mt-0.5 truncate text-[9px] text-[#A09A8B]">
+                        {note.document?.name || "Study notes"}
+                      </p>
                     </div>
-                    <span className="shrink-0 text-[9px] text-[#A09A8B]">{formatDate(note.createdAt)}</span>
-                    <ArrowUpRight size={12} className="hidden text-[#B1AA9A] transition group-hover:text-[#BD7B24] sm:block" />
+                    <span className="shrink-0 text-[9px] text-[#A09A8B]">
+                      {formatDate(note.createdAt)}
+                    </span>
+                    <ArrowUpRight
+                      size={12}
+                      className="hidden text-[#B1AA9A] transition group-hover:text-[#BD7B24] sm:block"
+                    />
                   </button>
                 ))}
               </div>
@@ -328,7 +467,9 @@ function Dashboard({ user }) {
                   Continue researching
                 </p>
               </div>
-              <h2 className="mt-1.5 text-sm font-semibold text-[#F3EFE4]">Ask questions about your sources</h2>
+              <h2 className="mt-1.5 text-sm font-semibold text-[#F3EFE4]">
+                Ask questions about your sources
+              </h2>
               <p className="mt-1 text-[10px] leading-5 text-[#F3EFE4]/45">
                 Open your workspace and continue where you left off.
               </p>
@@ -339,7 +480,10 @@ function Dashboard({ user }) {
               className="group flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#E3B368] px-4 py-2.5 text-[10px] font-semibold text-[#22201A] transition hover:bg-[#EDC17E]"
             >
               Open workspace
-              <ArrowUpRight size={13} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <ArrowUpRight
+                size={13}
+                className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              />
             </button>
           </div>
         </section>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
 import Login from "./pages/Login";
@@ -17,6 +17,31 @@ import CreateFlashcards from "./pages/CreateFlashcards";
 import FlashcardSet from "./pages/FlashcardSet";
 
 import DashboardLayout from "./components/layout/DashboardLayout";
+
+import Quiz from "./pages/Quiz";
+import QuizTake from "./pages/QuizTake";
+import QuizResult from "./pages/QuizResult";
+import Progress from "./pages/Progress";
+
+import Plans from "./pages/Plans";
+import PlanNew from "./pages/PlanNew";
+import PlanDetail from "./pages/PlanDetail";
+
+// Every page inside the app sits under this one route. It sends logged-out
+// visitors to /login and wraps everything else in the shared layout.
+// Defined outside App on purpose: a component created inside App is a new
+// component on every render, which remounts the page.
+function ProtectedLayout({ user, onLogout }) {
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return (
+    <DashboardLayout user={user} onLogout={onLogout}>
+      <Outlet />
+    </DashboardLayout>
+  );
+}
 
 function App() {
   const navigate = useNavigate();
@@ -53,24 +78,6 @@ function App() {
     navigate("/login", { replace: true });
   };
 
-  // Protected route
-  const ProtectedRoute = ({ children }) => {
-    if (!user) {
-      return <Navigate to="/login" replace />;
-    }
-
-    return children;
-  };
-
-  // Shared application layout
-  const LayoutRoute = ({ children }) => (
-    <ProtectedRoute>
-      <DashboardLayout user={user} onLogout={handleLogout}>
-        {children}
-      </DashboardLayout>
-    </ProtectedRoute>
-  );
-
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
@@ -103,95 +110,33 @@ function App() {
         }
       />
 
-      <Route
-        path="/dashboard"
-        element={
-          <LayoutRoute>
-            <Dashboard user={user} />
-          </LayoutRoute>
-        }
-      />
+      {/* Everything below needs a logged-in user and uses the shared layout */}
+      <Route element={<ProtectedLayout user={user} onLogout={handleLogout} />}>
+        <Route path="/dashboard" element={<Dashboard user={user} />} />
 
-      <Route
-        path="/workspace"
-        element={
-          <LayoutRoute>
-            <Workspace />
-          </LayoutRoute>
-        }
-      />
+        <Route path="/workspace" element={<Workspace />} />
+        <Route path="/documents" element={<Documents />} />
 
-      <Route
-        path="/documents"
-        element={
-          <LayoutRoute>
-            <Documents />
-          </LayoutRoute>
-        }
-      />
+        <Route path="/notes" element={<Notes />} />
+        <Route path="/notes/:noteId" element={<NotesPage />} />
 
-      <Route
-        path="/notes"
-        element={
-          <LayoutRoute>
-            <Notes />
-          </LayoutRoute>
-        }
-      />
+        <Route path="/plans" element={<Plans />} />
+        <Route path="/plans/new" element={<PlanNew />} />
+        <Route path="/plans/:planId" element={<PlanDetail />} />
 
-      <Route
-        path="/notes/:noteId"
-        element={
-          <LayoutRoute>
-            <NotesPage />
-          </LayoutRoute>
-        }
-      />
+        <Route path="/search" element={<Search />} />
 
-      <Route
-        path="/search"
-        element={
-          <LayoutRoute>
-            <Search />
-          </LayoutRoute>
-        }
-      />
+        <Route path="/quiz" element={<Quiz />} />
+        <Route path="/quiz/result/:attemptId" element={<QuizResult />} />
+        <Route path="/quiz/:quizId" element={<QuizTake />} />
 
-      <Route
-        path="/study-cards"
-        element={
-          <LayoutRoute>
-            <StudyCards />
-          </LayoutRoute>
-        }
-      />
+        <Route path="/study-cards" element={<StudyCards />} />
+        <Route path="/flashcards" element={<CreateFlashcards />} />
+        <Route path="/flashcards/:setId" element={<FlashcardSet />} />
 
-      <Route
-        path="/flashcards"
-        element={
-          <LayoutRoute>
-            <CreateFlashcards />
-          </LayoutRoute>
-        }
-      />
-
-      <Route
-        path="/flashcards/:setId"
-        element={
-          <LayoutRoute>
-            <FlashcardSet />
-          </LayoutRoute>
-        }
-      />
-
-      <Route
-        path="/settings"
-        element={
-          <LayoutRoute>
-            <Settings />
-          </LayoutRoute>
-        }
-      />
+        <Route path="/progress" element={<Progress />} />
+        <Route path="/settings" element={<Settings />} />
+      </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

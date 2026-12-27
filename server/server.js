@@ -14,6 +14,9 @@ import noteRoutes from "./routes/noteRoutes.js";
 import folderRoutes from "./routes/folderRoutes.js"
 import flashcardRoutes from "./routes/flashCradRoutes.js";
 import searchRoutes from "./routes/searchRoutes.js";
+import quizRoutes from "./routes/quizRoutes.js";
+import progressRoutes from "./routes/progressRoutes.js";
+import planRoutes from "./routes/planRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -64,6 +67,11 @@ app.use("/api/flashcards", flashcardRoutes);
 
 app.use("/api/search", searchRoutes);
 
+app.use("/api/quizzes", quizRoutes);
+
+app.use("/api/progress", progressRoutes);
+
+app.use("/api/plans", planRoutes);
 // Health Check
 
 app.get("/api/health", (req, res) => {

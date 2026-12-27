@@ -3,21 +3,25 @@ import { useLocation } from "react-router-dom";
 function Header({ user, onLogout }) {
   const { pathname } = useLocation();
 
-  const breadcrumbs = {
-    "/dashboard": ["Main", "Dashboard"],
-    "/workspace": ["Workspace", "Document Assistant"],
-    "/documents": ["Workspace", "Documents"],
-    "/notes": ["My Notes", "Notes"],
-    "/search": ["Tools", "Search"],
-    "/study-cards": ["Tools", "Study Cards"],
-    "/flashcards": ["Tools", "New Study Set"],
-    "/settings": ["Settings", null],
-  };
-
-  const [section, page] = breadcrumbs[pathname] || [
-    "Workspace",
-    "Document Assistant",
+    // First match wins, so more specific paths come first.
+  const breadcrumbs = [
+    ["/dashboard", "Learn", "Dashboard"],
+    ["/progress", "Learn", "Progress"],
+    ["/workspace", "Study", "Workspace"],
+    ["/documents", "Study", "Documents"],
+    ["/notes", "Study", "Notes"],
+    ["/plans", "Study", "Study Plans"],
+    ["/quiz", "Practice", "Quizzes"],
+    ["/study-cards", "Practice", "Study Cards"],
+    ["/flashcards", "Practice", "Study Cards"],
+    ["/search", "Tools", "Search"],
+    ["/settings", "Settings", null],
   ];
+
+  const match = breadcrumbs.find(
+    ([path]) => pathname === path || pathname.startsWith(`${path}/`),
+  );
+  const [, section, page] = match || [null, "Learn", "Dashboard"];
 
   return (
     <header className="flex h-[70px] shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-5 sm:px-8">

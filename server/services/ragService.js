@@ -75,7 +75,7 @@ const generateNotes = async ({
   const response = await ragClient.post(
     "/notes/generate",
     {
-      document_id: documentId,
+      document_id: [documentId],
       detail_level: detailLevel,
       explanation_level: explanationLevel,
       note_structure: noteStructure,
@@ -101,7 +101,7 @@ const streamNotes = async ({
   const response = await ragClient.post(
     "/notes/generate/stream",
     {
-      document_id: documentId,
+      document_id: [documentId],
       detail_level: detailLevel,
       explanation_level: explanationLevel,
       note_structure: noteStructure,
@@ -152,4 +152,44 @@ const searchDocuments = async ({ query, documentIds, k = 10 }) => {
   return response.data;
 };
 
-export { indexDocument, askQuestion, streamQuestion, generateNotes, streamNotes,searchDocuments };
+const generateQuiz = async ({ subject, topic, level, quizType, count }) => {
+  const response = await ragClient.post("/quiz/generate", {
+    subject,
+    topic,
+    level,
+    quiz_type: quizType,
+    count,
+  });
+  return response.data; // { questions: [...] }
+};
+
+const evaluateWrittenAnswer = async ({ question, modelAnswer, keyPoints, userAnswer, maxPoints }) => {
+  const response = await ragClient.post("/quiz/evaluate", {
+    question,
+    model_answer: modelAnswer,
+    key_points: keyPoints,
+    user_answer: userAnswer,
+    max_points: maxPoints,
+  });
+  return response.data; // { score, covered_points, missed_points, feedback }
+};
+
+const generateStudyPlan = async ({ goal, subject, level, weeks, hoursPerWeek, notes, documentIds }) => {
+  const response = await ragClient.post(
+    "/plan/generate",
+    {
+      goal,
+      subject,
+      level,
+      weeks,
+      hours_per_week: hoursPerWeek,
+      notes,
+      document_ids: documentIds,
+    },
+    { timeout: 180000 },
+  );
+  return response.data; // { title, weeks: [{ title, tasks: [{ title, notes, minutes }] }] }
+};
+
+export { indexDocument, askQuestion, streamQuestion, generateNotes, streamNotes,searchDocuments, generateQuiz,
+  evaluateWrittenAnswer, generateStudyPlan};

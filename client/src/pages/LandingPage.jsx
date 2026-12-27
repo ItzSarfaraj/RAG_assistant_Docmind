@@ -2,22 +2,27 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  FileText,
-  MessageSquare,
-  NotebookPen,
-  Sparkles,
-  ShieldCheck,
-  Search,
-  Link2,
-  Video,
+  CalendarCheck,
+  Check,
+  ClipboardCheck,
   FileDown,
+  FileText,
+  Flame,
   FolderKanban,
   Layers3,
-  RotateCw,
-  TrendingUp,
-  BookOpen,
+  Link2,
+  MessageSquare,
+  NotebookPen,
   Quote,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  Video,
+  X,
 } from "lucide-react";
+
+import { APP_NAME, APP_TAGLINE } from "../config";
 
 // -----------------------------------------------------------------------
 // Small shared pieces
@@ -48,9 +53,7 @@ function WindowChrome({ label, children }) {
         <span className="h-2 w-2 rounded-full bg-[#E7DEC9]" />
 
         {label && (
-          <span className="ml-2 text-[9px] font-medium text-[#A79F8B]">
-            {label}
-          </span>
+          <span className="ml-2 text-[9px] font-medium text-[#A79F8B]">{label}</span>
         )}
       </div>
 
@@ -59,20 +62,56 @@ function WindowChrome({ label, children }) {
   );
 }
 
+function ProgressBar({ value, marker }) {
+  return (
+    <div className="relative h-1.5 rounded-full bg-[#EAE4D4]">
+      <div className="h-full rounded-full bg-[#BD7B24]" style={{ width: `${value}%` }} />
+      {marker != null && (
+        <div
+          className="absolute -bottom-0.5 -top-0.5 w-0.5 bg-[#1F1D17]/60"
+          style={{ left: `${marker}%` }}
+        />
+      )}
+    </div>
+  );
+}
+
+function TaskLine({ title, done }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className={`flex h-3 w-3 shrink-0 items-center justify-center rounded-[3px] border ${
+          done ? "border-[#BD7B24] bg-[#BD7B24] text-white" : "border-[#D4CDB9] bg-white"
+        }`}
+      >
+        {done && <Check size={8} strokeWidth={3} />}
+      </span>
+      <span
+        className={`truncate text-[9px] ${
+          done ? "text-[#A79F8B] line-through" : "text-[#1F1D17]"
+        }`}
+      >
+        {title}
+      </span>
+    </div>
+  );
+}
+
 // -----------------------------------------------------------------------
-// Hero mockup — a single preview that hints at chat + notes + flashcards
+// Hero and feature mockups
 // -----------------------------------------------------------------------
 
 function HeroMockup() {
   return (
     <div className="relative">
-      <WindowChrome label="docmind.app">
-        <div className="grid grid-cols-[104px_1fr] bg-[#F7F4EC]">
+      <WindowChrome label={`${APP_NAME.toLowerCase()}.app`}>
+        <div className="grid grid-cols-[96px_1fr] bg-[#F7F4EC]">
           <div className="space-y-1.5 border-r border-[#E6E1D3] p-3">
             {[
-              { icon: FileText, label: "Ch. 3 notes.pdf", active: true },
-              { icon: Link2, label: "cell-biology.io" },
-              { icon: Video, label: "Lecture 12" },
+              { icon: CalendarCheck, label: "Study plans", active: true },
+              { icon: NotebookPen, label: "Notes" },
+              { icon: ClipboardCheck, label: "Quizzes" },
+              { icon: TrendingUp, label: "Progress" },
             ].map((item) => (
               <div
                 key={item.label}
@@ -88,27 +127,27 @@ function HeroMockup() {
             ))}
           </div>
 
-          <div className="space-y-2.5 p-4">
-            <div className="ml-auto max-w-[75%] rounded-xl rounded-tr-sm bg-[#1F1D17] px-3 py-2 text-[9px] leading-relaxed text-[#F3EFE4]">
-              Where does the chapter define working memory?
+          <div className="space-y-3 p-4">
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <p className="text-[10px] font-semibold text-[#1F1D17]">DBMS exam plan</p>
+                <p className="text-[9px] font-medium text-[#BD7B24]">62%</p>
+              </div>
+              <ProgressBar value={62} marker={55} />
             </div>
 
-            <div className="max-w-[85%] rounded-xl rounded-tl-sm border border-[#E6E1D3] bg-white px-3 py-2 text-[9px] leading-relaxed text-[#4F4A3F]">
-              Page 42 describes it as{" "}
-              <span className="hero-mark rounded-[2px] px-0.5">
-                short-term storage that actively manipulates information
-              </span>
-              , distinct from long-term recall.
-              <span className="mt-1.5 flex items-center gap-1 text-[8px] font-medium text-[#BD7B24]">
-                <BookOpen size={9} /> Page 42
-              </span>
+            <div className="space-y-2 rounded-xl border border-[#E6E1D3] bg-white p-3">
+              <p className="text-[8px] font-semibold uppercase tracking-wide text-[#A79F8B]">Today</p>
+              <TaskLine title="Revise normalization, 1NF to BCNF" done />
+              <TaskLine title="Solve 10 JOIN problems" />
+              <TaskLine title="Read transactions and ACID" />
             </div>
 
             <div className="flex items-center justify-between rounded-lg border border-[#E1EBDD] bg-[#F3F8F1] px-2.5 py-1.5">
               <span className="flex items-center gap-1.5 text-[8px] font-medium text-[#496642]">
-                <Layers3 size={10} /> 12 flashcards ready to review
+                <ClipboardCheck size={10} /> Quiz on Joins: 8 of 10
               </span>
-              <RotateCw size={10} className="text-[#5C7A52]" />
+              <TrendingUp size={10} className="text-[#5C7A52]" />
             </div>
           </div>
         </div>
@@ -116,17 +155,44 @@ function HeroMockup() {
 
       <div className="absolute -right-5 -top-5 hidden rotate-3 rounded-xl border border-[#E6E1D3] bg-white px-3 py-2 shadow-lg sm:block">
         <p className="flex items-center gap-1.5 text-[9px] font-semibold text-[#1F1D17]">
-          <TrendingUp size={12} className="text-[#5C7A52]" />
-          82% retained this week
+          <Flame size={12} className="text-[#BD7B24]" />
+          5-day streak
         </p>
       </div>
     </div>
   );
 }
 
-// -----------------------------------------------------------------------
-// Feature mockups
-// -----------------------------------------------------------------------
+function PlanMockup() {
+  return (
+    <WindowChrome label="Study plan">
+      <div className="space-y-3 bg-[#F7F4EC] p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-semibold text-[#1F1D17]">Learn React in 6 weeks</p>
+            <p className="mt-0.5 text-[8px] text-[#A79F8B]">8 hours per week · made by AI, edited by you</p>
+          </div>
+          <span className="shrink-0 rounded-full border border-[#CFE3C8] bg-[#EEF6EA] px-2 py-0.5 text-[8px] font-semibold text-[#496642]">
+            On track
+          </span>
+        </div>
+
+        <ProgressBar value={58} marker={52} />
+
+        <div className="space-y-2 rounded-xl border border-[#E6E1D3] bg-white p-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[9px] font-semibold text-[#1F1D17]">Week 2: Hooks and state</p>
+            <p className="text-[8px] text-[#A79F8B]">2 of 4</p>
+          </div>
+          <TaskLine title="Build a counter with useState" done />
+          <TaskLine title="Practise useEffect with 3 small examples" done />
+          <TaskLine title="Build a todo app with local state" />
+          <TaskLine title="Quiz: hooks rules and pitfalls" />
+        </div>
+      </div>
+    </WindowChrome>
+  );
+}
 
 function ChatMockup() {
   return (
@@ -158,12 +224,8 @@ function ChatMockup() {
             <div className="h-1.5 w-4/6 rounded bg-[#EFEAD9]" />
           </div>
           <p className="flex items-center gap-2 pt-1 text-[8px] text-[#BD7B24]">
-            <span className="rounded bg-[#F5F0E6] px-1.5 py-0.5">
-              syllabus.pdf
-            </span>
-            <span className="rounded bg-[#F5F0E6] px-1.5 py-0.5">
-              nature.com
-            </span>
+            <span className="rounded bg-[#F5F0E6] px-1.5 py-0.5">syllabus.pdf</span>
+            <span className="rounded bg-[#F5F0E6] px-1.5 py-0.5">nature.com</span>
           </p>
         </div>
       </div>
@@ -172,10 +234,10 @@ function ChatMockup() {
 }
 
 function NotesMockup() {
-  const [format, setFormat] = useState("Outline");
+  const [active, setActive] = useState("Key concepts");
 
   return (
-    <WindowChrome label="Lecture 12 — notes">
+    <WindowChrome label="Lecture 12 notes">
       <div className="space-y-3 bg-[#F7F4EC] p-4">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-11 shrink-0 items-center justify-center rounded-md bg-[#1F1D17] text-[#F3EFE4]">
@@ -189,14 +251,14 @@ function NotesMockup() {
           </div>
         </div>
 
-        <div className="flex gap-1.5">
-          {["Bullets", "Outline", "Cornell"].map((option) => (
+        <div className="flex flex-wrap gap-1.5">
+          {["Summary", "Key concepts", "Examples", "Flowcharts"].map((option) => (
             <button
               key={option}
               type="button"
-              onClick={() => setFormat(option)}
+              onClick={() => setActive(option)}
               className={`rounded-full px-2.5 py-1 text-[8px] font-medium transition ${
-                format === option
+                active === option
                   ? "bg-[#1F1D17] text-white"
                   : "bg-white text-[#8A8473] hover:text-[#1F1D17]"
               }`}
@@ -207,28 +269,21 @@ function NotesMockup() {
         </div>
 
         <div className="rounded-xl border border-[#E6E1D3] bg-white p-3">
-          <p className="text-[9px] font-semibold text-[#1F1D17]">
-            I. Glycolysis
-          </p>
+          <p className="text-[9px] font-semibold text-[#1F1D17]">1. Glycolysis</p>
           <div className="mt-1.5 space-y-1 pl-3">
             <div className="h-1.5 w-10/12 rounded bg-[#EFEAD9]" />
             <div className="h-1.5 w-8/12 rounded bg-[#EFEAD9]" />
           </div>
-          <p className="mt-2 text-[9px] font-semibold text-[#1F1D17]">
-            II. Krebs cycle
-          </p>
+          <p className="mt-2 text-[9px] font-semibold text-[#1F1D17]">2. Krebs cycle</p>
           <div className="mt-1.5 space-y-1 pl-3">
             <div className="h-1.5 w-9/12 rounded bg-[#EFEAD9]" />
           </div>
         </div>
 
-        <button
-          type="button"
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1F1D17] py-2 text-[9px] font-semibold text-white"
-        >
+        <div className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1F1D17] py-2 text-[9px] font-semibold text-white">
           <FileDown size={11} />
-          Export as PDF
-        </button>
+          Save as PDF
+        </div>
       </div>
     </WindowChrome>
   );
@@ -238,7 +293,7 @@ function FlashcardMockup() {
   const [flipped, setFlipped] = useState(false);
 
   return (
-    <WindowChrome label="Review — Biology 201">
+    <WindowChrome label="Review: Biology 201">
       <div className="space-y-3 bg-[#F7F4EC] p-4">
         <button
           type="button"
@@ -257,9 +312,7 @@ function FlashcardMockup() {
               className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-[#E6E1D3] bg-white px-4 text-center"
               style={{ backfaceVisibility: "hidden" }}
             >
-              <p className="text-[8px] font-medium uppercase text-[#A79F8B]">
-                Question
-              </p>
+              <p className="text-[8px] font-medium uppercase text-[#A79F8B]">Question</p>
               <p className="text-[10px] font-medium text-[#1F1D17]">
                 What triggers the Krebs cycle to begin?
               </p>
@@ -268,14 +321,9 @@ function FlashcardMockup() {
 
             <div
               className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-[#E6E1D3] bg-[#1F1D17] px-4 text-center"
-              style={{
-                backfaceVisibility: "hidden",
-                transform: "rotateY(180deg)",
-              }}
+              style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
             >
-              <p className="text-[8px] font-medium uppercase text-[#A79F8B]">
-                Answer
-              </p>
+              <p className="text-[8px] font-medium uppercase text-[#A79F8B]">Answer</p>
               <p className="text-[10px] font-medium text-[#F3EFE4]">
                 Acetyl-CoA entering the mitochondrial matrix.
               </p>
@@ -286,111 +334,117 @@ function FlashcardMockup() {
         <div className="flex items-center justify-between rounded-lg border border-[#E1EBDD] bg-[#F3F8F1] px-3 py-2">
           <span className="flex items-center gap-1.5 text-[8px] font-medium text-[#496642]">
             <TrendingUp size={10} />
-            68% retained · 6-day streak
+            9 mastered
           </span>
-          <span className="text-[8px] text-[#8FA089]">14 cards left</span>
+          <span className="text-[8px] text-[#8FA089]">14 due today</span>
         </div>
       </div>
     </WindowChrome>
   );
 }
 
-function LibraryMockup() {
-  const docs = [
-    { name: "Ch. 3 — Memory", progress: 80, tag: "Psychology" },
-    { name: "cell-biology.io", progress: 35, tag: "Biology" },
-    { name: "Lecture 12.mp4", progress: 100, tag: "Biology" },
-    { name: "thesis-draft.docx", progress: 10, tag: "Unfiled" },
+function QuizMockup() {
+  const options = [
+    { letter: "A", text: "Mutual exclusion", state: "plain" },
+    { letter: "B", text: "Hold and wait", state: "wrong" },
+    { letter: "C", text: "Preemption of resources", state: "right" },
+    { letter: "D", text: "Circular wait", state: "plain" },
   ];
+  const styles = {
+    plain: "border-[#E6E1D3] bg-white",
+    wrong: "border-red-200 bg-red-50",
+    right: "border-emerald-300 bg-emerald-50",
+  };
 
   return (
-    <WindowChrome label="Documents">
-      <div className="bg-[#F7F4EC] p-4">
-        <div className="mb-2.5 flex gap-1.5">
-          {["All", "Biology", "Psychology"].map((folder, index) => (
-            <span
-              key={folder}
-              className={`rounded-full px-2.5 py-1 text-[8px] font-medium ${
-                index === 0
-                  ? "bg-[#1F1D17] text-white"
-                  : "bg-white text-[#8A8473]"
-              }`}
-            >
-              {folder}
-            </span>
-          ))}
-        </div>
+    <WindowChrome label="Quiz: Operating Systems">
+      <div className="space-y-3 bg-[#F7F4EC] p-4">
+        <p className="text-[10px] font-semibold leading-snug text-[#1F1D17]">
+          Which of these is NOT required for a deadlock to occur?
+        </p>
 
-        <div className="grid grid-cols-2 gap-2">
-          {docs.map((doc) => (
+        <div className="space-y-1.5">
+          {options.map((option) => (
             <div
-              key={doc.name}
-              className="rounded-lg border border-[#E6E1D3] bg-white p-2.5"
+              key={option.letter}
+              className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${styles[option.state]}`}
             >
-              <p className="truncate text-[8.5px] font-medium text-[#1F1D17]">
-                {doc.name}
-              </p>
-              <p className="mt-0.5 text-[7.5px] text-[#A79F8B]">{doc.tag}</p>
-              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#EFEAD9]">
-                <div
-                  className="h-full rounded-full bg-[#BD7B24]"
-                  style={{ width: `${doc.progress}%` }}
-                />
-              </div>
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-[8px] font-semibold text-[#8A8473]">
+                {option.letter}
+              </span>
+              <span className="flex-1 text-[9px] text-[#1F1D17]">{option.text}</span>
+              {option.state === "right" && <Check size={11} className="text-emerald-600" />}
+              {option.state === "wrong" && <X size={11} className="text-red-500" />}
             </div>
           ))}
         </div>
+
+        <p className="text-[8px] leading-relaxed text-[#6F695B]">
+          <span className="font-semibold text-[#1F1D17]">Why: </span>
+          Deadlock needs no preemption. Letting the system take resources back breaks the cycle.
+        </p>
+
+        <div className="flex items-center justify-between rounded-lg border border-[#E6E1D3] bg-white px-3 py-2">
+          <span className="text-[8px] font-medium text-[#8A8473]">Written answers are marked against a model answer</span>
+          <span className="text-[10px] font-semibold text-[#1F1D17]">7/10</span>
+        </div>
       </div>
     </WindowChrome>
   );
 }
 
-function SearchMockup() {
+function ProgressMockup() {
+  const points = [
+    [6, 46],
+    [34, 40],
+    [62, 43],
+    [90, 30],
+    [118, 33],
+    [146, 21],
+    [194, 12],
+  ];
+
   return (
-    <WindowChrome label="Search — Ch. 3.pdf">
+    <WindowChrome label="Your progress">
       <div className="space-y-3 bg-[#F7F4EC] p-4">
-        <div className="flex items-center gap-2 rounded-lg border border-[#DCD4C4] bg-white px-3 py-2">
-          <Search size={12} className="text-[#9B9484]" />
-          <span className="text-[9px] text-[#4F4A3F]">
-            how is working memory defined?
-          </span>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg border border-[#E6E1D3] bg-white px-3 py-2">
+            <p className="text-[8px] text-[#A79F8B]">Average score</p>
+            <p className="text-sm font-semibold text-[#1F1D17]">78%</p>
+          </div>
+          <div className="rounded-lg border border-[#E6E1D3] bg-white px-3 py-2">
+            <p className="text-[8px] text-[#A79F8B]">Streak</p>
+            <p className="flex items-center gap-1 text-sm font-semibold text-[#1F1D17]">
+              5 days <Flame size={11} className="text-[#BD7B24]" />
+            </p>
+          </div>
         </div>
 
         <div className="rounded-xl border border-[#E6E1D3] bg-white p-3">
-          <div className="flex items-center justify-between">
-            <span className="rounded bg-[#F1ECE0] px-1.5 py-0.5 text-[7.5px] font-medium text-[#8A8473]">
-              PDF · Page 42
-            </span>
-            <span className="text-[8px] font-medium text-[#857D6D]">
-              96% match
-            </span>
-          </div>
-          <p className="mt-2 text-[9px] leading-relaxed text-[#5F5A4D]">
-            "...working memory is defined as{" "}
-            <mark className="rounded-[2px] bg-[#F5DFA8] px-0.5 text-[#3D3421]">
-              short-term storage that actively manipulates information
-            </mark>{" "}
-            rather than simply holding it..."
-          </p>
+          <p className="mb-1 text-[8px] font-medium text-[#A79F8B]">Score trend</p>
+          <svg viewBox="0 0 200 56" className="w-full" role="img" aria-label="Rising quiz scores">
+            <polyline
+              points={points.map((p) => p.join(",")).join(" ")}
+              fill="none"
+              stroke="#BD7B24"
+              strokeWidth="2"
+            />
+            {points.map(([x, y]) => (
+              <circle key={x} cx={x} cy={y} r="2.6" fill="#BD7B24" />
+            ))}
+          </svg>
         </div>
 
-        <div className="rounded-xl border border-[#E6E1D3] bg-white p-3 opacity-60">
-          <span className="rounded bg-[#F1ECE0] px-1.5 py-0.5 text-[7.5px] font-medium text-[#8A8473]">
-            PDF · Page 44
+        <div className="flex items-center justify-between rounded-lg border border-[#F0D9D9] bg-[#FDF5F5] px-3 py-2">
+          <span className="text-[8px] font-medium text-[#8A4A4A]">Needs work: Deadlocks · 52%</span>
+          <span className="rounded-md border border-[#E6E1D3] bg-white px-2 py-0.5 text-[8px] font-semibold text-[#75705F]">
+            Practise
           </span>
-          <div className="mt-2 space-y-1">
-            <div className="h-1.5 w-full rounded bg-[#EFEAD9]" />
-            <div className="h-1.5 w-7/12 rounded bg-[#EFEAD9]" />
-          </div>
         </div>
       </div>
     </WindowChrome>
   );
 }
-
-// -----------------------------------------------------------------------
-// Feature row — text on the left against the spine, mockup on the right
-// -----------------------------------------------------------------------
 
 function FeatureRow({ dot, icon, kicker, title, body, mockup, last = false }) {
   return (
@@ -404,18 +458,14 @@ function FeatureRow({ dot, icon, kicker, title, body, mockup, last = false }) {
         <div>
           <div className="flex items-center gap-2.5">
             <IconTile icon={icon} tone="amber" />
-            <span className="text-[10px] font-medium text-[#8A8473]">
-              {kicker}
-            </span>
+            <span className="text-[10px] font-medium text-[#8A8473]">{kicker}</span>
           </div>
 
           <h3 className="mt-4 font-[Fraunces] text-2xl font-semibold leading-tight text-[#1F1D17] sm:text-[26px]">
             {title}
           </h3>
 
-          <p className="mt-3 max-w-md text-sm leading-6 text-[#6F695B]">
-            {body}
-          </p>
+          <p className="mt-3 max-w-md text-sm leading-6 text-[#6F695B]">{body}</p>
         </div>
 
         <div className="max-w-md lg:max-w-none">{mockup}</div>
@@ -427,6 +477,31 @@ function FeatureRow({ dot, icon, kicker, title, body, mockup, last = false }) {
 // -----------------------------------------------------------------------
 // Page
 // -----------------------------------------------------------------------
+
+const LOOP = [
+  { icon: CalendarCheck, title: "Plan", text: "Set a goal and get a week-by-week plan you can edit." },
+  { icon: MessageSquare, title: "Study", text: "Chat with your sources, then turn them into notes and flashcards." },
+  { icon: ClipboardCheck, title: "Practise", text: "Take quizzes and get your answers scored with feedback." },
+  { icon: TrendingUp, title: "Track", text: "See your scores, streak, weak topics and plan progress." },
+];
+
+const EXTRAS = [
+  {
+    icon: FolderKanban,
+    title: "A library, not a pile of tabs",
+    text: "Keep PDFs, DOCX and TXT files, webpages and YouTube videos together, sorted into folders.",
+  },
+  {
+    icon: Search,
+    title: "Search by meaning",
+    text: "Find the passage that answers your question across all your sources, not just a matching keyword.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Answers that show their source",
+    text: "Chat answers are grounded in what you uploaded, with the source cited so you can check it.",
+  },
+];
 
 function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
@@ -466,9 +541,7 @@ function LandingPage() {
       {/* Nav */}
       <nav
         className={`sticky top-0 z-40 flex items-center justify-between border-b px-5 py-4 backdrop-blur transition-colors sm:px-10 ${
-          scrolled
-            ? "border-[#E6E1D3] bg-[#F7F4EC]/90"
-            : "border-transparent bg-transparent"
+          scrolled ? "border-[#E6E1D3] bg-[#F7F4EC]/90" : "border-transparent bg-transparent"
         }`}
       >
         <Link to="/" className="flex items-center gap-2">
@@ -477,8 +550,8 @@ function LandingPage() {
           </div>
 
           <div>
-            <p className="font-[Fraunces] text-base leading-none">DocMind</p>
-            <p className="mt-1 text-[9px] text-[#8A8473]">Document research</p>
+            <p className="font-[Fraunces] text-base leading-none">{APP_NAME}</p>
+            <p className="mt-1 text-[9px] text-[#8A8473]">{APP_TAGLINE}</p>
           </div>
         </Link>
 
@@ -511,8 +584,7 @@ function LandingPage() {
       <section
         className="relative overflow-hidden px-5 pb-20 pt-14 sm:px-10 sm:pt-20"
         style={{
-          backgroundImage:
-            "radial-gradient(circle, rgba(31,29,23,0.06) 1px, transparent 1px)",
+          backgroundImage: "radial-gradient(circle, rgba(31,29,23,0.06) 1px, transparent 1px)",
           backgroundSize: "22px 22px",
           backgroundPosition: "-11px -11px",
         }}
@@ -522,20 +594,18 @@ function LandingPage() {
             <div>
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#E6E1D3] bg-white px-3 py-1.5 text-[10px] font-medium text-[#75705F]">
                 <Sparkles size={12} className="text-[#BD7B24]" />
-                Documents, webpages and videos, one workspace
+                Plan, study, practise and track, all in one place
               </div>
 
               <h1 className="max-w-xl font-[Fraunces] text-4xl font-semibold leading-[1.1] tracking-tight sm:text-6xl">
-                Upload it. Ask it.{" "}
-                <span className="hero-mark hero-mark-animated inline-block">
-                  Remember it.
-                </span>
+                Plan it. Study it.{" "}
+                <span className="hero-mark hero-mark-animated inline-block">Prove it.</span>
               </h1>
 
               <p className="mt-6 max-w-lg text-sm leading-7 text-[#6F695B] sm:text-base">
-                DocMind reads your PDFs, webpages and YouTube videos, then
-                lets you chat with them, turn them into formatted notes, and
-                practice with flashcards built to help it stick.
+                {APP_NAME} reads your PDFs, webpages and YouTube videos so you can chat with them and turn them into
+                notes and flashcards. It builds a study plan around your goal, quizzes you with real feedback, and
+                shows you what is improving.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
@@ -543,7 +613,7 @@ function LandingPage() {
                   to="/signup"
                   className="flex items-center gap-2 rounded-lg bg-[#1F1D17] px-5 py-3 text-xs font-semibold text-white transition hover:bg-[#3A362C]"
                 >
-                  Start studying
+                  Start learning
                   <ArrowRight size={14} />
                 </Link>
 
@@ -567,8 +637,8 @@ function LandingPage() {
                 </span>
 
                 <span className="flex items-center gap-1.5">
-                  <Layers3 size={13} />
-                  Built for long-term retention
+                  <ClipboardCheck size={13} />
+                  Scored quizzes with feedback
                 </span>
               </div>
             </div>
@@ -578,28 +648,59 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* The loop */}
+      <section className="border-t border-[#E6E1D3] px-5 py-16 sm:px-10">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#BD7B24]">How it works</p>
+          <h2 className="mt-2 max-w-xl font-[Fraunces] text-2xl font-semibold sm:text-3xl">
+            One loop, from the first page to exam day.
+          </h2>
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {LOOP.map((step, index) => (
+              <div key={step.title} className="rounded-2xl border border-[#E6E1D3] bg-white p-5">
+                <div className="flex items-center justify-between">
+                  <IconTile icon={step.icon} />
+                  <span className="font-[Fraunces] text-2xl font-semibold text-[#E6E1D3]">{index + 1}</span>
+                </div>
+                <h3 className="mt-4 text-sm font-semibold text-[#1F1D17]">{step.title}</h3>
+                <p className="mt-1.5 text-xs leading-5 text-[#8A8473]">{step.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Features */}
       <section id="features" className="border-t border-[#E6E1D3] bg-white">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-10 sm:py-24">
           <div className="max-w-xl">
             <h2 className="font-[Fraunces] text-2xl font-semibold sm:text-3xl">
-              From a pile of sources to something you actually know.
+              Everything you need to learn something properly.
             </h2>
 
             <p className="mt-3 text-sm leading-6 text-[#8A8473]">
-              Each part of DocMind picks up where the last one left off —
-              bring in a source, talk to it, write it down, and practice it
-              until it's yours.
+              Each part picks up where the last one left off. Decide what to learn, study it from your own material,
+              test yourself, and watch the numbers move.
             </p>
           </div>
 
           <div className="relative mt-16 before:absolute before:bottom-0 before:left-0 before:top-1.5 before:w-px before:bg-[#E6E1D3] sm:before:block">
             <FeatureRow
               dot="#BD7B24"
+              icon={CalendarCheck}
+              kicker="Study plans"
+              title="Tell us your goal. Get a plan you can change."
+              body="Say what you want to achieve, how many weeks you have and how many hours you can study. The AI builds a week-by-week plan with specific tasks and due dates, from your goal or from your own syllabus. Then edit anything, tick tasks off, and see whether you are on track."
+              mockup={<PlanMockup />}
+            />
+
+            <FeatureRow
+              dot="#BD7B24"
               icon={MessageSquare}
-              kicker="Sources & chat"
+              kicker="Sources and chat"
               title="Bring any source into one conversation"
-              body="Add PDFs, DOCX and TXT files, paste a webpage link, or drop in a YouTube URL. DocMind reads it, indexes it, and answers your questions grounded in exactly what you gave it — with the source cited every time."
+              body="Add PDFs, DOCX and TXT files, paste a webpage link, or drop in a YouTube URL. Ask questions and get answers grounded in exactly what you gave it, with the source cited every time."
               mockup={<ChatMockup />}
             />
 
@@ -607,8 +708,8 @@ function LandingPage() {
               dot="#BD7B24"
               icon={NotebookPen}
               kicker="Notes from video"
-              title="Turn long videos into notes you'll actually read"
-              body="Generate structured notes straight from a YouTube video. Choose bullets, an outline, or Cornell-style, then export the result to PDF for offline studying."
+              title="Turn long videos into notes you will actually read"
+              body="Generate structured notes straight from a YouTube video. Choose the level of detail and the sections you want, such as key concepts, examples and flowcharts, then save the result as a PDF for offline study."
               mockup={<NotesMockup />}
             />
 
@@ -616,29 +717,39 @@ function LandingPage() {
               dot="#5C7A52"
               icon={Layers3}
               kicker="Flashcards"
-              title="Practice until it sticks"
-              body="DocMind turns your notes and documents into flashcards automatically. Review on a schedule built for long-term retention, and track what's mastered and what still needs another pass."
+              title="Practise until it sticks"
+              body="Turn your documents into flashcards automatically. Cards you miss come back sooner and cards you know come back later, so your time goes where it is needed."
               mockup={<FlashcardMockup />}
             />
 
             <FeatureRow
               dot="#BD7B24"
-              icon={FolderKanban}
-              kicker="Document library"
-              title="Keep your research organized"
-              body="Sort sources into folders, track reading progress per document, and pick up right where you left off — one library instead of scattered tabs and downloads."
-              mockup={<LibraryMockup />}
+              icon={ClipboardCheck}
+              kicker="Quizzes"
+              title="Test yourself, then see exactly what you missed"
+              body="Pick a subject, a topic and a level, then choose multiple choice, written answers or a mix. Multiple choice is checked instantly. Written answers are marked against a model answer, with feedback on what you covered and what you left out."
+              mockup={<QuizMockup />}
             />
 
             <FeatureRow
-              dot="#BD7B24"
-              icon={Search}
-              kicker="Semantic search"
-              title="Find the exact passage, not just the file"
-              body="Search by meaning, not keywords. DocMind surfaces the passages that actually answer your question and highlights exactly where they came from, down to the page."
-              mockup={<SearchMockup />}
+              dot="#5C7A52"
+              icon={TrendingUp}
+              kicker="Progress"
+              title="Know what is working"
+              body="Follow your score trend, your streak, and how each subject is going. Weak topics are flagged with a one-click way to practise them, and your plans show whether you are ahead or behind."
+              mockup={<ProgressMockup />}
               last
             />
+          </div>
+
+          <div className="mt-20 grid gap-4 border-t border-[#E6E1D3] pt-12 sm:grid-cols-3">
+            {EXTRAS.map((extra) => (
+              <div key={extra.title} className="rounded-2xl bg-[#F7F4EC] p-5">
+                <IconTile icon={extra.icon} />
+                <h3 className="mt-4 text-sm font-semibold text-[#1F1D17]">{extra.title}</h3>
+                <p className="mt-1.5 text-xs leading-5 text-[#8A8473]">{extra.text}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -650,16 +761,15 @@ function LandingPage() {
             <div>
               <p className="flex items-center gap-2 text-[10px] font-medium text-[#E3B368]">
                 <Quote size={12} />
-                Fewer tabs, more understanding
+                Less guessing, more learning
               </p>
 
               <h2 className="mt-3 max-w-md font-[Fraunces] text-2xl font-semibold text-[#F3EFE4] sm:text-3xl">
-                Your next study session starts with one upload.
+                Your next study session starts with one plan.
               </h2>
 
               <p className="mt-3 max-w-md text-xs leading-6 text-[#F3EFE4]/60">
-                Bring in a document, a webpage, or a video — DocMind handles
-                the rest.
+                Set a goal, add your material, and {APP_NAME} takes it from there.
               </p>
             </div>
 
@@ -677,11 +787,9 @@ function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-[#E6E1D3] px-5 py-6 sm:px-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">
-          <p className="font-[Fraunces] text-sm">DocMind</p>
+          <p className="font-[Fraunces] text-sm">{APP_NAME}</p>
 
-          <p className="text-[9px] text-[#8A8473]">
-            AI-powered document research workspace
-          </p>
+          <p className="text-[9px] text-[#8A8473]">Plan, study, practise and track your learning</p>
         </div>
       </footer>
     </div>

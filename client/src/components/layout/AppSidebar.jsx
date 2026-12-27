@@ -4,39 +4,49 @@ import {
   FileText,
   NotebookPen,
   Search,
-  Sparkles,
   Settings,
   Plus,
   X,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
+  GraduationCap,
+  ClipboardCheck,
+  CalendarCheck,
+  TrendingUp,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
+
+import { APP_NAME, APP_TAGLINE } from "../../config";
 
 function AppSidebar({ open, onClose, collapsed, onToggleCollapse }) {
   const sections = [
     {
-      title: "Main",
-      items: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
+      title: "Learn",
+      items: [
+        { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { to: "/progress", label: "Progress", icon: TrendingUp },
+      ],
     },
     {
-      title: "Workspace",
+      title: "Study",
       items: [
         { to: "/workspace", label: "Workspace", icon: FlaskConical },
         { to: "/documents", label: "Documents", icon: FileText },
+        { to: "/notes", label: "Notes", icon: NotebookPen },
+        { to: "/plans", label: "Study Plans", icon: CalendarCheck },
       ],
     },
     {
-      title: "My Notes",
-      items: [{ to: "/notes", label: "Notes", icon: NotebookPen }],
+      title: "Practice",
+      items: [
+        { to: "/quiz", label: "Quizzes", icon: ClipboardCheck },
+        { to: "/study-cards", label: "Study Cards", icon: RotateCcw },
+      ],
     },
     {
       title: "Tools",
-      items: [
-        { to: "/search", label: "Search", icon: Search },
-        { to: "/study-cards", label: "Study Cards", icon: RotateCcw },
-      ],
+      items: [{ to: "/search", label: "Search", icon: Search }],
     },
   ];
 
@@ -61,14 +71,16 @@ function AppSidebar({ open, onClose, collapsed, onToggleCollapse }) {
         >
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F3EFE4]/10 bg-[#F3EFE4]/[0.06] text-[#E3B368]">
-              <NotebookPen size={16} />
+              <GraduationCap size={16} />
             </div>
 
             {!collapsed && (
               <div>
-                <p className="font-[Fraunces] text-sm leading-none">DocMind</p>
+                <p className="font-[Fraunces] text-sm leading-none">
+                  {APP_NAME}
+                </p>
                 <p className="mt-1 text-[9px] text-[#F3EFE4]/35">
-                  Research workspace
+                  {APP_TAGLINE}
                 </p>
               </div>
             )}

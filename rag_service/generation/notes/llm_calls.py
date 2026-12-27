@@ -4,6 +4,8 @@ import random
 from generation.llm import get_llm
 from config import NOTES_LLM_MAX_RETRIES, logger
 
+TRUNCATED_REASONS = {"MAX_TOKENS", "length"}
+
 
 async def _invoke_raw(prompt: str, label: str, temperature: float):
     """
@@ -21,7 +23,7 @@ async def _invoke_raw(prompt: str, label: str, temperature: float):
         try:
             response = await asyncio.wait_for(llm.ainvoke(prompt), timeout=100)
             finish_reason = (response.response_metadata or {}).get("finish_reason")
-            if finish_reason == "MAX_TOKENS":
+            if finish_reason in TRUNCATED_REASONS:
                 logger.warning("Output truncated by MAX_TOKENS (%s)", label)
             return response
         except Exception as error:
@@ -55,7 +57,7 @@ async def invoke_with_continuation(
     continuations = 0
 
     while (
-        (response.response_metadata or {}).get("finish_reason") == "MAX_TOKENS"
+        (response.response_metadata or {}).get("finish_reason") in TRUNCATED_REASONS
         and continuations < max_continuations
     ):
         logger.warning("Continuing truncated output (%s), continuation %s", label, continuations + 1)

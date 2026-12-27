@@ -10,17 +10,24 @@ logging.basicConfig(
 )
 logger = logging.getLogger("docmind")
 
-# Fail fast instead of failing deep inside a request with a confusing error.
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-if not GOOGLE_API_KEY:
-    raise RuntimeError(
-        "GOOGLE_API_KEY environment variable is not set. "
-        "Set it in your .env file before starting the service."
-    )
+# Which provider powers chat, notes, flashcards, quizzes and embeddings.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai").lower()
+if LLM_PROVIDER not in {"openai", "gemini"}:
+    raise RuntimeError("LLM_PROVIDER must be 'openai' or 'gemini'.")
 
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
+
+if LLM_PROVIDER == "openai" and not OPENAI_API_KEY:
+    raise RuntimeError("OPENAI_API_KEY is not set. Add it to rag_service/.env")
+if LLM_PROVIDER == "gemini" and not GOOGLE_API_KEY:
+    raise RuntimeError("GOOGLE_API_KEY is not set. Add it to rag_service/.env")
+
+# Indexes built with one embedding model can't be searched with another,
+# so each provider gets its own sub-folder.
 VECTOR_STORE_DIR = os.getenv(
     "VECTOR_STORE_DIR",
-    str(BASE_DIR / "vectorstores"),
+    str(BASE_DIR / "vectorstores" / LLM_PROVIDER),
 )
 
 UPLOAD_DIR = os.getenv(
@@ -28,8 +35,10 @@ UPLOAD_DIR = os.getenv(
     str(BASE_DIR.parent / "server" / "uploads"),
 )
 
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
-LLM_MODEL = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+_DEFAULT_EMBEDDING = "text-embedding-3-small" if LLM_PROVIDER == "openai" else "gemini-embedding-001"
+_DEFAULT_LLM = "gpt-4o-mini" if LLM_PROVIDER == "openai" else "gemini-2.5-flash"
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", _DEFAULT_EMBEDDING)
+LLM_MODEL = os.getenv("LLM_MODEL", _DEFAULT_LLM)
 
 DEFAULT_K = int(os.getenv("DEFAULT_K", "4"))
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "1200"))

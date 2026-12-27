@@ -8,6 +8,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
+from typing import Literal
+from generation.quiz import generate_quiz, evaluate_written_answer
+from generation.study_plan import generate_study_plan
 
 from rag_pipeline.pipeline import (
     index_document,
@@ -103,6 +106,29 @@ class NotesRequest(BaseModel):
 class FlashcardRequest(BaseModel):
     document_ids: list[str]
     count: int = 15  
+
+class QuizGenerateRequest(BaseModel):
+    subject: str = Field(min_length=2, max_length=80)
+    topic: str = Field(min_length=2, max_length=120)
+    level: Literal["beginner", "intermediate", "advanced"]
+    quiz_type: Literal["mcq", "written", "mixed"]
+    count: int = Field(default=10, ge=1, le=15)
+
+class QuizEvaluateRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    model_answer: str = Field(min_length=1, max_length=3000)
+    key_points: list[str] = Field(min_length=1, max_length=8)
+    user_answer: str = Field(max_length=4000)
+    max_points: int = Field(default=5, ge=1, le=10)    
+
+class StudyPlanRequest(BaseModel):
+    goal: str = Field(min_length=3, max_length=500)
+    subject: str = Field(default="", max_length=80)
+    level: Literal["beginner", "intermediate", "advanced"] = "beginner"
+    weeks: int = Field(default=4, ge=1, le=12)
+    hours_per_week: int = Field(default=8, ge=1, le=40)
+    notes: str = Field(default="", max_length=1000)
+    document_ids: list[str] = Field(default_factory=list, max_length=3)
 
 class SearchRequest(BaseModel):
     query: str
@@ -215,7 +241,7 @@ def chat_endpoint(request: ChatRequest):
 async def generate_notes_endpoint(request: NotesRequest):
     try:
         return await generate_video_notes(
-            document_id=request.document_id,
+            document_ids=request.document_id,
             detail_level=request.detail_level,
             explanation_level=request.explanation_level,
             note_structure=request.note_structure,
@@ -274,6 +300,58 @@ async def generate_flashcards_endpoint(request: FlashcardRequest):
     except Exception:
         logger.exception("Flashcard generation failed")
         raise HTTPException(status_code=500, detail="Flashcard generation failed.")
+
+@app.post("/quiz/generate")
+async def generate_quiz_endpoint(request: QuizGenerateRequest):
+    try:
+        questions = await generate_quiz(
+            subject=request.subject,
+            topic=request.topic,
+            level=request.level,
+            quiz_type=request.quiz_type,
+            count=request.count,
+        )
+        return {"questions": questions}
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except Exception:
+        logger.exception("Quiz generation failed")
+        raise HTTPException(status_code=500, detail="Quiz generation failed.")
+
+@app.post("/plan/generate")
+async def generate_study_plan_endpoint(request: StudyPlanRequest):
+    try:
+        return await generate_study_plan(
+            goal=request.goal,
+            subject=request.subject,
+            level=request.level,
+            weeks=request.weeks,
+            hours_per_week=request.hours_per_week,
+            notes=request.notes,
+            document_ids=request.document_ids,
+        )
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except Exception:
+        logger.exception("Study plan generation failed")
+        raise HTTPException(status_code=500, detail="Study plan generation failed.")    
+
+@app.post("/quiz/evaluate")
+async def evaluate_quiz_answer_endpoint(request: QuizEvaluateRequest):
+    try:
+        return await evaluate_written_answer(
+            question=request.question,
+            model_answer=request.model_answer,
+            key_points=request.key_points,
+            user_answer=request.user_answer,
+            max_points=request.max_points,
+        )
+    except Exception:
+        logger.exception("Answer evaluation failed")
+        raise HTTPException(status_code=500, detail="Answer evaluation failed.")
+   
 
 @app.post("/search")
 def search_endpoint(request: SearchRequest):
