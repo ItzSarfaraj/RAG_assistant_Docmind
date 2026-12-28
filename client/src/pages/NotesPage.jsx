@@ -288,8 +288,16 @@ function NotesPage() {
         handleSavePDF={handleSavePDF}
       />
 
-      <style>{`
+            <style>{`
         @media print {
+          html, body, #root { height: auto !important; overflow: visible !important; }
+          *:has(article) {
+            display: block !important; position: static !important;
+            width: auto !important;
+            height: auto !important; max-height: none !important;
+            min-height: 0 !important; overflow: visible !important;
+          }
+          article { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           @page { margin: 18mm; }
           body { background: white !important; }
           .print-hide, aside, header { display: none !important; }
