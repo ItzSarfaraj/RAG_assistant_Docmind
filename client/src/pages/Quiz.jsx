@@ -73,9 +73,13 @@ function Quiz() {
   const [error, setError] = useState("");
   const [attempts, setAttempts] = useState([]);
 
-  const [source, setSource] = useState(prefill?.documentId ? "documents" : "topic");
+  const [source, setSource] = useState(
+    prefill?.documentId ? "documents" : "topic",
+  );
   const [documents, setDocuments] = useState([]);
-  const [selected, setSelected] = useState(prefill?.documentId ? [prefill.documentId] : []);
+  const [selected, setSelected] = useState(
+    prefill?.documentId ? [prefill.documentId] : [],
+  );
 
   useEffect(() => {
     getDocuments(localStorage.getItem("token"))
@@ -118,7 +122,10 @@ function Quiz() {
       return;
     }
 
-        if (source === "topic" && (subject.trim().length < 2 || topic.trim().length < 2)) {
+    if (
+      source === "topic" &&
+      (subject.trim().length < 2 || topic.trim().length < 2)
+    ) {
       setError("Enter a subject and a topic (at least 2 characters each).");
       return;
     }
@@ -238,7 +245,11 @@ function Quiz() {
               />
             </div>
           )}
-                    <div className={source === "topic" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
+          <div
+            className={
+              source === "topic" ? "grid gap-4 sm:grid-cols-2" : "hidden"
+            }
+          >
             <label className="block">
               <span className="text-[11px] font-semibold text-[#22201A]">
                 Subject
