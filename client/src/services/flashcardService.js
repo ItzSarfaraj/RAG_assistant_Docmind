@@ -1,13 +1,16 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:5000/api";
+import { API_URL } from "../config";
 
-const generateFlashcards = async ({ documentIds, title, count }, token) => {
-  try {
+const generateFlashcards = async ({ documentIds, subject, topic, level, title, count }, token) => {
+    try {
     const response = await axios.post(
       `${API_URL}/flashcards/generate`,
       {
         documentIds,
+        subject,
+        topic,
+        level,
         title,
         count,
       },

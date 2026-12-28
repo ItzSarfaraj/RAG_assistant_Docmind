@@ -49,7 +49,7 @@ function MermaidBlock({ chart }) {
         mermaid.initialize({
           startOnLoad: false,
           theme: "neutral",
-          securityLevel: "loose",
+          securityLevel: "strict",
         });
 
         await mermaid.parse(cleanChart);

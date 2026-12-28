@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Quiz from "../models/Quiz.js";
 import QuizAttempt from "../models/QuizAttempt.js";
 import { generateQuiz, evaluateWrittenAnswer } from "../services/ragService.js";
+import Document from "../models/Document.js"
 import {
   LEVELS,
   QUIZ_TYPES,
@@ -21,8 +22,28 @@ const clean = (value) => (typeof value === "string" ? value.replace(/\s+/g, " ")
 // POST /api/quizzes/generate
 export const createQuiz = async (req, res) => {
   try {
-    const subject = clean(req.body.subject);
-    const topic = clean(req.body.topic);
+        const documentIds = Array.isArray(req.body.documentIds)
+      ? [...new Set(req.body.documentIds.map(String))]
+      : [];
+
+    if (documentIds.length > 3 || !documentIds.every((id) => mongoose.isValidObjectId(id))) {
+      return res.status(400).json({ message: "Pick up to 3 valid sources." });
+    }
+    if (documentIds.length > 0) {
+      const owned = await Document.countDocuments({
+        _id: { $in: documentIds },
+        user: req.user.id,
+        status: "indexed",
+      });
+      if (owned !== documentIds.length) {
+        return res.status(404).json({ message: "One or more sources were not found." });
+      }
+    }
+
+    const fromDocuments = documentIds.length > 0;
+    const focus = fromDocuments ? clean(req.body.topic).slice(0, 120) : "";
+    const subject = fromDocuments ? "My documents" : clean(req.body.subject);
+    const topic = fromDocuments ? focus || "Whole document" : clean(req.body.topic);
     const { level, quizType } = req.body;
     const count = Math.min(15, Math.max(3, parseInt(req.body.count, 10) || 10));
 
@@ -41,7 +62,7 @@ export const createQuiz = async (req, res) => {
 
     let generated;
     try {
-      generated = await generateQuiz({ subject, topic, level, quizType, count });
+      generated = await generateQuiz({ subject, topic, level, quizType, count, documentIds, focus });
     } catch (error) {
       console.error("Quiz generation failed:", error.response?.data || error.message);
       return res.status(502).json({ message: "Could not generate the quiz. Please try again." });

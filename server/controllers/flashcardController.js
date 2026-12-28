@@ -1,21 +1,50 @@
 import Flashcard from "../models/Flashcard.js";
+import mongoose from "mongoose";
+import Document from "../models/Document.js";
 import { generateFlashcards } from "../services/ragService.js";
+
+const clean = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
 const createFlashcardSet = async (req, res) => {
   try {
-    const { documentIds, title, count } = req.body;
-    const { cards } = await generateFlashcards({ documentIds, count: count || 15 });
+    const { title, count, level } = req.body;
+    const documentIds = Array.isArray(req.body.documentIds)
+      ? [...new Set(req.body.documentIds.map(String))]
+      : [];
+    const subject = clean(req.body.subject, 80);
+    const topic = clean(req.body.topic, 120);
+
+    if (documentIds.length === 0 && (subject.length < 2 || topic.length < 2)) {
+      return res.status(400).json({ message: "Pick a document, or enter a subject and topic." });
+    }
+
+    if (documentIds.length > 0) {
+      const valid = documentIds.every((id) => mongoose.isValidObjectId(id));
+      const owned =
+        valid && (await Document.countDocuments({ _id: { $in: documentIds }, user: req.user.id }));
+      if (owned !== documentIds.length) {
+        return res.status(404).json({ message: "Document not found." });
+      }
+    }
+
+    const { cards } = await generateFlashcards({
+      documentIds,
+      subject,
+      topic,
+      level: ["beginner", "intermediate", "advanced"].includes(level) ? level : "beginner",
+      count: count || 15,
+    });
 
     const set = await Flashcard.create({
       user: req.user.id,
       sourceDocuments: documentIds,
-      title: title || "Flashcard Set",
+      title: clean(title, 120) || topic || "Flashcard Set",
       cards,
     });
 
     res.status(201).json({ flashcardSet: set });
   } catch (error) {
-    console.error("Flashcard creation error:", error.message);
+    console.error("Flashcard creation error:", error.response?.data || error.message);
     res.status(500).json({ message: "Failed to create flashcards." });
   }
 };
@@ -44,8 +73,12 @@ const getFlashcardSets = async (req, res) => {
 
 const getFlashcardSet = async (req, res) => {
   try {
-    const set = await Flashcard.findOne({ _id: req.params.id, user: req.user.id });
-    if (!set) return res.status(404).json({ message: "Flashcard set not found." });
+    const set = await Flashcard.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    });
+    if (!set)
+      return res.status(404).json({ message: "Flashcard set not found." });
     res.status(200).json({ flashcardSet: set });
   } catch (error) {
     console.error("Get flashcard set error:", error.message);
@@ -55,8 +88,12 @@ const getFlashcardSet = async (req, res) => {
 
 const getDueCards = async (req, res) => {
   try {
-    const set = await Flashcard.findOne({ _id: req.params.id, user: req.user.id });
-    if (!set) return res.status(404).json({ message: "Flashcard set not found." });
+    const set = await Flashcard.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    });
+    if (!set)
+      return res.status(404).json({ message: "Flashcard set not found." });
     const due = set.cards.filter((c) => c.dueDate <= new Date());
     res.status(200).json({ cards: due });
   } catch (error) {
@@ -74,7 +111,8 @@ const reviewCard = async (req, res) => {
     const { correct } = req.body;
 
     const set = await Flashcard.findOne({ _id: setId, user: req.user.id });
-    if (!set) return res.status(404).json({ message: "Flashcard set not found." });
+    if (!set)
+      return res.status(404).json({ message: "Flashcard set not found." });
 
     const card = set.cards.id(cardId);
     if (!card) return res.status(404).json({ message: "Card not found." });

@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5000/api";
+import { API_URL } from "../config";
 
 // Slightly above the backend's MAX_STREAM_SECONDS (45s) so the backend's
 // own cutoff message always has a chance to arrive first; this timeout is

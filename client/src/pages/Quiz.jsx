@@ -3,6 +3,7 @@ import { ClipboardCheck, LoaderCircle, Sparkles } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { generateQuiz, getAttempts } from "../services/quizService";
+import { getDocuments } from "../services/documentService";
 
 const SUBJECT_SUGGESTIONS = [
   "Data Structures and Algorithms",
@@ -47,7 +48,9 @@ function Choice({ options, value, onChange, disabled }) {
                 : "border-[#E6E1D3] bg-white hover:border-[#D4C5AA]"
             }`}
           >
-            <p className="text-xs font-semibold text-[#22201A]">{option.label}</p>
+            <p className="text-xs font-semibold text-[#22201A]">
+              {option.label}
+            </p>
             <p className="mt-0.5 text-[10px] text-[#8A8473]">{option.hint}</p>
           </button>
         );
@@ -70,6 +73,29 @@ function Quiz() {
   const [error, setError] = useState("");
   const [attempts, setAttempts] = useState([]);
 
+  const [source, setSource] = useState(prefill?.documentId ? "documents" : "topic");
+  const [documents, setDocuments] = useState([]);
+  const [selected, setSelected] = useState(prefill?.documentId ? [prefill.documentId] : []);
+
+  useEffect(() => {
+    getDocuments(localStorage.getItem("token"))
+      .then((data) =>
+        setDocuments(
+          (data.documents || []).filter((d) => d.status === "indexed"),
+        ),
+      )
+      .catch(() => {});
+  }, []);
+
+  const toggleDocument = (id) =>
+    setSelected((prev) =>
+      prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : prev.length < 3
+          ? [...prev, id]
+          : prev,
+    );
+
   useEffect(() => {
     const loadAttempts = async () => {
       try {
@@ -87,7 +113,12 @@ function Quiz() {
   const handleGenerate = async (event) => {
     event.preventDefault();
 
-    if (subject.trim().length < 2 || topic.trim().length < 2) {
+    if (source === "documents" && selected.length === 0) {
+      setError("Pick at least one document.");
+      return;
+    }
+
+        if (source === "topic" && (subject.trim().length < 2 || topic.trim().length < 2)) {
       setError("Enter a subject and a topic (at least 2 characters each).");
       return;
     }
@@ -103,7 +134,14 @@ function Quiz() {
       setError("");
 
       const result = await generateQuiz(
-        { subject: subject.trim(), topic: topic.trim(), level, quizType, count },
+        {
+          subject: subject.trim(),
+          topic: topic.trim(),
+          documentIds: source === "documents" ? selected : [],
+          level,
+          quizType,
+          count,
+        },
         token,
       );
 
@@ -117,7 +155,10 @@ function Quiz() {
   };
 
   const formatDate = (date) =>
-    new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    new Date(date).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+    });
 
   return (
     <div className="h-full w-full overflow-y-auto bg-[#F7F4EC]">
@@ -132,16 +173,76 @@ function Quiz() {
           Create a quiz
         </h1>
         <p className="mt-1.5 text-xs leading-5 text-[#8A8473]">
-          Choose what you want to practise. Your answers are scored when you finish.
+          Choose what you want to practise. Your answers are scored when you
+          finish.
         </p>
 
         <form
           onSubmit={handleGenerate}
           className="mt-6 space-y-5 rounded-2xl border border-[#E6E1D3] bg-white p-5 sm:p-6"
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <Choice
+            options={[
+              {
+                value: "topic",
+                label: "Any topic",
+                hint: "Type a subject and topic",
+              },
+              {
+                value: "documents",
+                label: "My documents",
+                hint: "Questions from your sources",
+              },
+            ]}
+            value={source}
+            onChange={setSource}
+            disabled={generating}
+          />
+
+          {source === "documents" && (
+            <div>
+              <p className="mb-1.5 text-[11px] font-semibold text-[#22201A]">
+                Sources ({selected.length}/3)
+              </p>
+              {documents.length === 0 ? (
+                <p className="text-xs text-[#8A8473]">
+                  No indexed documents yet. Add one in the Workspace.
+                </p>
+              ) : (
+                <div className="max-h-44 space-y-1.5 overflow-y-auto">
+                  {documents.map((doc) => (
+                    <label
+                      key={doc._id}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#E6E1D3] px-3 py-2.5 text-xs text-[#22201A]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(doc._id)}
+                        onChange={() => toggleDocument(doc._id)}
+                        disabled={generating}
+                        className="accent-[#BD7B24]"
+                      />
+                      <span className="truncate">{doc.name}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <input
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                maxLength={120}
+                disabled={generating}
+                aria-label="Focus topic"
+                placeholder="Focus topic (optional)"
+                className="mt-2 w-full rounded-lg border border-[#E6E1D3] bg-[#FBFAF6] px-3 py-2.5 text-xs outline-none focus:border-[#BD7B24]"
+              />
+            </div>
+          )}
+                    <div className={source === "topic" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
             <label className="block">
-              <span className="text-[11px] font-semibold text-[#22201A]">Subject</span>
+              <span className="text-[11px] font-semibold text-[#22201A]">
+                Subject
+              </span>
               <input
                 list="quiz-subjects"
                 value={subject}
@@ -159,7 +260,9 @@ function Quiz() {
             </label>
 
             <label className="block">
-              <span className="text-[11px] font-semibold text-[#22201A]">Topic</span>
+              <span className="text-[11px] font-semibold text-[#22201A]">
+                Topic
+              </span>
               <input
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
@@ -172,17 +275,33 @@ function Quiz() {
           </div>
 
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold text-[#22201A]">Level</p>
-            <Choice options={LEVELS} value={level} onChange={setLevel} disabled={generating} />
+            <p className="mb-1.5 text-[11px] font-semibold text-[#22201A]">
+              Level
+            </p>
+            <Choice
+              options={LEVELS}
+              value={level}
+              onChange={setLevel}
+              disabled={generating}
+            />
           </div>
 
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold text-[#22201A]">Quiz type</p>
-            <Choice options={TYPES} value={quizType} onChange={setQuizType} disabled={generating} />
+            <p className="mb-1.5 text-[11px] font-semibold text-[#22201A]">
+              Quiz type
+            </p>
+            <Choice
+              options={TYPES}
+              value={quizType}
+              onChange={setQuizType}
+              disabled={generating}
+            />
           </div>
 
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold text-[#22201A]">Questions</p>
+            <p className="mb-1.5 text-[11px] font-semibold text-[#22201A]">
+              Questions
+            </p>
             <div className="flex gap-2">
               {COUNTS.map((n) => (
                 <button
@@ -229,7 +348,9 @@ function Quiz() {
 
         {attempts.length > 0 && (
           <section className="mt-8">
-            <h2 className="text-sm font-semibold text-[#22201A]">Recent attempts</h2>
+            <h2 className="text-sm font-semibold text-[#22201A]">
+              Recent attempts
+            </h2>
             <div className="mt-3 divide-y divide-[#E6E1D3] overflow-hidden rounded-2xl border border-[#E6E1D3] bg-white">
               {attempts.map((attempt) => (
                 <button
@@ -249,7 +370,9 @@ function Quiz() {
                       {attempt.subject} · {attempt.level}
                     </p>
                   </div>
-                  <span className="text-xs font-semibold text-[#22201A]">{attempt.percent}%</span>
+                  <span className="text-xs font-semibold text-[#22201A]">
+                    {attempt.percent}%
+                  </span>
                   <span className="hidden text-[10px] text-[#A09A8B] sm:block">
                     {formatDate(attempt.createdAt)}
                   </span>

@@ -21,7 +21,14 @@ MATERIAL:
 {context}
 """
 
-async def generate_flashcards(context: str, count: int = 15) -> list[dict]:
+async def generate_flashcards(
+    context: str = "", count: int = 15, subject: str = "", topic: str = "", level: str = "beginner"
+) -> list[dict]:
+    if not context:  # no documents: write from the model's own knowledge
+        context = (
+            "No document was provided. Use accurate, standard knowledge instead.\n"
+            f"Subject: {subject}\nTopic: {topic}\nLevel: {level}"
+        )
     prompt = FLASHCARD_PROMPT.format(count=count, context=context)
     raw = await invoke_with_continuation(prompt, label="flashcards", temperature=0.3)
 

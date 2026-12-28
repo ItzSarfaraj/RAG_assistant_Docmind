@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 import StudyPlan from "../models/StudyPlan.js";
 import Document from "../models/Document.js";
-import { generateStudyPlan } from "../services/ragService.js";
+import { generateStudyPlan,suggestSources } from "../services/ragService.js";
 import { LEVELS } from "../services/quizGrader.js";
 import { addDays, dayKey, safeTimeZone } from "../services/progressStats.js";
 import {
@@ -420,5 +420,35 @@ export const deleteTask = async (req, res) => {
     res.json({ plan: serializePlan(plan, todayFor(req)) });
   } catch (error) {
     sendError(res, error, "deleteTask error");
+  }
+};
+
+export const getTaskSources = async (req, res) => {
+  try {
+    const plan = await findOwnedPlan(req, res);
+    if (!plan) return;
+    const week = findWeek(plan, req, res);
+    if (!week) return;
+    const task = findTask(week, req, res);
+    if (!task) return;
+
+    if (task.sources) return res.json({ sources: task.sources });
+
+    const sources = await suggestSources({
+      topic: task.title,
+      subject: (plan.subject || plan.title).slice(0, 120),
+      level: plan.level,
+    });
+
+    await StudyPlan.updateOne(
+      { _id: plan._id, user: req.user.id },
+      { $set: { "weeks.$[w].tasks.$[t].sources": sources } },
+      { arrayFilters: [{ "w._id": week._id }, { "t._id": task._id }] },
+    );
+
+    res.json({ sources });
+  } catch (error) {
+    console.error("getTaskSources error:", error.response?.data || error.message);
+    res.status(502).json({ message: "Could not suggest sources. Please try again." });
   }
 };

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:5000/api";
+import { API_URL } from "../config";
 
 const searchDocuments = async (query, documentId, token) => {
   try {

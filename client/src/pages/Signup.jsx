@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Mark, LockIcon } from "../components/Icons";
+import { API_URL } from "../config";
 
 function Signup({ onSignup, onSwitchToLogin }) {
   const [name, setName] = useState("");
@@ -16,7 +17,7 @@ function Signup({ onSignup, onSwitchToLogin }) {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:5000/api/auth/register", {
+      const response = await fetch(`${API_URL}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),

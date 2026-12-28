@@ -3,7 +3,9 @@ import mongoose from "mongoose";
 const taskSchema = new mongoose.Schema({
   title: { type: String, required: true, maxlength: 200 },
   notes: { type: String, default: "", maxlength: 1000 },
+  sources: mongoose.Schema.Types.Mixed,
   minutes: { type: Number, default: 45, min: 5, max: 600 },
+  searchQuery: { type: String, default: "", maxlength: 150 },
   dueDate: String, // "YYYY-MM-DD", optional. A calendar date, so time zones never shift it.
   done: { type: Boolean, default: false },
   completedAt: Date,

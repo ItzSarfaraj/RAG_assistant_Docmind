@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal
 from generation.quiz import generate_quiz, evaluate_written_answer
-from generation.study_plan import generate_study_plan
+from generation.study_plan import generate_study_plan, suggest_sources
 
 from rag_pipeline.pipeline import (
     index_document,
@@ -104,8 +104,11 @@ class NotesRequest(BaseModel):
         return value
 
 class FlashcardRequest(BaseModel):
-    document_ids: list[str]
-    count: int = 15  
+    document_ids: list[str] = Field(default_factory=list, max_length=10)
+    subject: str = Field(default="", max_length=80)
+    topic: str = Field(default="", max_length=120)
+    level: Literal["beginner", "intermediate", "advanced"] = "beginner"
+    count: int = Field(default=15, ge=5, le=50)
 
 class QuizGenerateRequest(BaseModel):
     subject: str = Field(min_length=2, max_length=80)
@@ -113,6 +116,8 @@ class QuizGenerateRequest(BaseModel):
     level: Literal["beginner", "intermediate", "advanced"]
     quiz_type: Literal["mcq", "written", "mixed"]
     count: int = Field(default=10, ge=1, le=15)
+    document_ids: list[str] = Field(default_factory=list, max_length=3)  # new
+    focus: str = Field(default="", max_length=120)  
 
 class QuizEvaluateRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
@@ -292,8 +297,18 @@ def generate_notes_stream_endpoint(request: NotesRequest):
 @app.post("/flashcards/generate")
 async def generate_flashcards_endpoint(request: FlashcardRequest):
     try:
-        context, _ = _build_notes_context(request.document_ids)
-        cards = await generate_flashcards(context, count=request.count)
+        context = ""
+        if request.document_ids:
+            context, _ = _build_notes_context(request.document_ids)
+        elif not request.topic.strip():
+            raise ValueError("Choose a document or enter a topic.")
+        cards = await generate_flashcards(
+            context,
+            count=request.count,
+            subject=request.subject,
+            topic=request.topic,
+            level=request.level,
+        )
         return {"cards": cards}
     except (ValueError, FileNotFoundError) as error:
         raise HTTPException(status_code=400, detail=str(error))
@@ -310,13 +325,32 @@ async def generate_quiz_endpoint(request: QuizGenerateRequest):
             level=request.level,
             quiz_type=request.quiz_type,
             count=request.count,
+            document_ids=request.document_ids,  # new
+            focus=request.focus,  # new
         )
         return {"questions": questions}
+    except FileNotFoundError as error:  # new
+        raise HTTPException(status_code=404, detail=str(error))
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
     except Exception:
         logger.exception("Quiz generation failed")
         raise HTTPException(status_code=500, detail="Quiz generation failed.")
+
+
+class SourcesRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=200)
+    subject: str = Field(default="", max_length=120)
+    level: Literal["beginner", "intermediate", "advanced"] = "beginner"
+
+
+@app.post("/plan/sources")
+async def suggest_sources_endpoint(request: SourcesRequest):
+    try:
+        return await suggest_sources(request.topic, request.subject, request.level)
+    except Exception:
+        logger.exception("Source suggestion failed")
+        raise HTTPException(status_code=500, detail="Source suggestion failed.")    
 
 @app.post("/plan/generate")
 async def generate_study_plan_endpoint(request: StudyPlanRequest):

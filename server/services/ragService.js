@@ -17,12 +17,15 @@ const indexDocument = async ({ source, documentId, sourceType = "file" }) => {
   return response.data;
 };
 
-export const generateFlashcards = async ({ documentIds, count }) => {
+export const generateFlashcards = async ({ documentIds, subject, topic, level, count }) => {
   const response = await axios.post(`${RAG_SERVICE_URL}/flashcards/generate`, {
     document_ids: documentIds,
+    subject,
+    topic,
+    level,
     count,
   });
-  return response.data; // { cards: [...] }
+  return response.data;
 };
 
 const askQuestion = async ({ question, documentId, k = 4 }) => {
@@ -34,10 +37,10 @@ const askQuestion = async ({ question, documentId, k = 4 }) => {
   return response.data;
 };
 
-const streamQuestion = async ({ question, documentId, k = 4, onChunk }) => {
+const streamQuestion = async ({ question, documentId, k = 4, chatHistory = [], onChunk }) => {
   const response = await ragClient.post(
     "/chat",
-    { question, document_id: documentId, k },
+    { question, document_id: documentId, k, chat_history: chatHistory },
     { responseType: "stream", timeout: 120000 },
   );
 
@@ -152,15 +155,17 @@ const searchDocuments = async ({ query, documentIds, k = 10 }) => {
   return response.data;
 };
 
-const generateQuiz = async ({ subject, topic, level, quizType, count }) => {
+const generateQuiz = async ({ subject, topic, level, quizType, count, documentIds = [], focus = "" }) => {
   const response = await ragClient.post("/quiz/generate", {
     subject,
     topic,
     level,
     quiz_type: quizType,
     count,
+    document_ids: documentIds,
+    focus,
   });
-  return response.data; // { questions: [...] }
+  return response.data;
 };
 
 const evaluateWrittenAnswer = async ({ question, modelAnswer, keyPoints, userAnswer, maxPoints }) => {
@@ -189,6 +194,15 @@ const generateStudyPlan = async ({ goal, subject, level, weeks, hoursPerWeek, no
     { timeout: 180000 },
   );
   return response.data; // { title, weeks: [{ title, tasks: [{ title, notes, minutes }] }] }
+};
+
+export const deleteDocumentIndex = async (documentId) => {
+  await ragClient.delete(`/documents/${documentId}`);
+};
+
+export const suggestSources = async ({ topic, subject, level }) => {
+  const response = await ragClient.post("/plan/sources", { topic, subject, level });
+  return response.data;
 };
 
 export { indexDocument, askQuestion, streamQuestion, generateNotes, streamNotes,searchDocuments, generateQuiz,

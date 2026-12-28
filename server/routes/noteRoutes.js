@@ -1,6 +1,7 @@
 import express from "express";
 
 import protect from "../middleware/authMiddleware.js";
+import { aiLimiter } from "../middleware/rateLimit.js";
 
 import {
   generateNotes,
@@ -13,7 +14,7 @@ const router = express.Router();
 
 router.get("/", protect, getNotes);
 
-router.post("/generate", protect, generateNotes);
+router.post("/generate", protect,aiLimiter, generateNotes);
 
 router.get("/:noteId", protect, getNote);
 

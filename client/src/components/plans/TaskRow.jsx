@@ -1,12 +1,31 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, ClipboardCheck, Pencil, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 
 import { formatDay, formatMinutes } from "./planUi";
+import TaskSources from "./TaskSources";
 
 const fieldClass =
   "w-full rounded-md border border-[#E6E1D3] bg-white px-2.5 py-2 text-xs text-[#22201A] outline-none transition focus:border-[#BD7B24]";
 
-function TaskRow({ task, weekId, weeks, today, busy, onToggle, onSave, onDelete, onQuiz }) {
+function TaskRow({
+  step,
+  planId,
+  task,
+  weekId,
+  weeks,
+  today,
+  busy,
+  onToggle,
+  onSave,
+  onDelete,
+  onQuiz,
+}) {
   const [editing, setEditing] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [form, setForm] = useState(null);
@@ -82,7 +101,9 @@ function TaskRow({ task, weekId, weeks, today, busy, onToggle, onSave, onDelete,
             Week
             <select
               value={form.moveToWeekId}
-              onChange={(e) => setForm({ ...form, moveToWeekId: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, moveToWeekId: e.target.value })
+              }
               className={`${fieldClass} mt-1`}
             >
               {weeks.map((w) => (
@@ -127,8 +148,10 @@ function TaskRow({ task, weekId, weeks, today, busy, onToggle, onSave, onDelete,
         />
 
         <div className="min-w-0 flex-1">
-          <p className={`text-xs font-medium leading-5 ${task.done ? "text-[#A09A8B] line-through" : "text-[#22201A]"}`}>
-            {task.title}
+          <p
+            className={`text-xs font-medium leading-5 ${task.done ? "text-[#A09A8B] line-through" : "text-[#22201A]"}`}
+          >
+            {step}. {task.title}
           </p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-[#A09A8B]">
             <span>{formatMinutes(task.minutes)}</span>
@@ -144,7 +167,11 @@ function TaskRow({ task, weekId, weeks, today, busy, onToggle, onSave, onDelete,
                 onClick={() => setShowNotes((v) => !v)}
                 className="flex items-center gap-0.5 font-medium text-[#8C5A19] hover:underline"
               >
-                {showNotes ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                {showNotes ? (
+                  <ChevronDown size={11} />
+                ) : (
+                  <ChevronRight size={11} />
+                )}
                 Notes
               </button>
             )}
@@ -154,6 +181,7 @@ function TaskRow({ task, weekId, weeks, today, busy, onToggle, onSave, onDelete,
               {task.notes}
             </p>
           )}
+          <TaskSources planId={planId} weekId={weekId} task={task} />
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus-within:opacity-100">

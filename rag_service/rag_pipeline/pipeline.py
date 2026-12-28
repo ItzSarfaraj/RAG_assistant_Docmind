@@ -4,7 +4,7 @@ import os
 from ingestion.document_processor import process_document
 from retrieval.vector_store import create_vector_store, delete_vector_store, get_all_documents
 from retrieval.retriever import retrieve_documents, format_retrieved_documents
-from generation.generator import generate_answer, astream_answer_from_llm
+from generation.generator import generate_answer, astream_answer_from_llm, condense_question
 from generation.note_generator import generate_notes
 from config import DEFAULT_K, UPLOAD_DIR
 
@@ -75,7 +75,10 @@ def ask_question(question: str, document_id: str, k: int = DEFAULT_K, chat_histo
 
 async def astream_answer(question: str, document_id: str, k: int = DEFAULT_K, chat_history=None):
     try:
-        results = retrieve_documents(question=question, document_id=document_id, k=k)
+        search_query = await condense_question(question, chat_history)
+        results = await asyncio.to_thread(
+              retrieve_documents, question=search_query, document_id=document_id, k=k
+        )          
     except (FileNotFoundError, ValueError) as error:
         yield {"type": "error", "message": str(error)}
         yield {"type": "done"}
@@ -222,7 +225,5 @@ def search_documents(query: str, document_ids: list[str], k: int = 10):
                     "score": float(score),
                 }
             )
-
-    results.sort(key=lambda item: item["score"])
 
     return results[:k]    

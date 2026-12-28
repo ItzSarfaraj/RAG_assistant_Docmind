@@ -75,10 +75,11 @@ const addWebDocument = async (req, res) => {
         },
       });
     } catch (ragError) {
-      console.error("Web indexing failed:", ragError.message);
+      const reason = ragError.response?.data?.detail || ragError.message;
+      console.error("Web indexing failed:", reason);
 
       document.status = "failed";
-      document.errorMessage = ragError.message;
+      document.errorMessage = reason;
 
       await document.save();
 

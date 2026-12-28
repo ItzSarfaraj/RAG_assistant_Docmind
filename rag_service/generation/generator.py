@@ -53,3 +53,21 @@ async def astream_answer_from_llm(question: str, context: str, chat_history=None
     }):
         if chunk.content:
             yield chunk.content
+
+async def condense_question(question: str, chat_history=None) -> str:
+    """Turn a follow-up into a standalone question for retrieval."""
+    if not chat_history:
+        return question
+
+    prompt = (
+        "Rewrite the follow-up as a standalone question, using the conversation "
+        "only to resolve references. Keep its language. Return only the question.\n\n"
+        f"Conversation:\n{_format_history(chat_history)}\n\n"
+        f"Follow-up: {question}"
+    )
+
+    try:
+        response = await get_llm(temperature=0).ainvoke(prompt)
+        return response.content.strip() or question
+    except Exception:
+        return question  # fall back to the original question            

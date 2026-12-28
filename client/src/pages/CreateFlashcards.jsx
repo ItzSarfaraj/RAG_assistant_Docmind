@@ -33,6 +33,10 @@ function CreateFlashcards() {
   const [title, setTitle] = useState("");
   const [titleTouched, setTitleTouched] = useState(false);
   const [count, setCount] = useState(15);
+  const [mode, setMode] = useState("documents"); // "documents" | "topic"
+  const [subject, setSubject] = useState("");
+  const [topic, setTopic] = useState("");
+  const [level, setLevel] = useState("beginner");
 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -144,7 +148,12 @@ function CreateFlashcards() {
   };
 
   const handleGenerate = async () => {
-    if (selectedDocuments.length === 0) {
+    if (mode === "topic" && (subject.trim().length < 2 || topic.trim().length < 2)) {
+      setError("Enter a subject and a topic.");
+      return;
+    }
+
+    if (mode === "documents" && selectedDocuments.length === 0) {
       setError("Select at least one source or upload a document.");
       return;
     }
@@ -160,7 +169,9 @@ function CreateFlashcards() {
       setError("");
 
       const result = await generateFlashcards(
-        { documentIds: selectedDocuments, title: title.trim() || "Flashcard Set", count },
+        mode === "topic"
+          ? { documentIds: [], subject: subject.trim(), topic: topic.trim(), level, title: (titleTouched && title.trim()) || topic.trim(), count }
+          : { documentIds: selectedDocuments, title: title.trim() || "Flashcard Set", count },
         token,
       );
 
@@ -224,9 +235,59 @@ function CreateFlashcards() {
           </div>
         )}
 
-        <div className="mt-7 grid w-full min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="mt-6 inline-flex rounded-lg border border-[#E6E1D3] bg-white p-1">
+          {[["documents", "My documents"], ["topic", "Any topic"]].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              disabled={busy}
+              aria-pressed={mode === value}
+              onClick={() => { setMode(value); setError(""); }}
+              className={`rounded-md px-4 py-2 text-xs font-semibold ${mode === value ? "bg-[#22201A] text-white" : "text-[#75705F]"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5 grid w-full min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          {mode === "topic" && (
+            <div className="h-fit min-w-0 space-y-4 rounded-2xl border border-[#E6E1D3] bg-white p-5 sm:p-6">
+              <h2 className="text-sm font-semibold text-[#22201A]">What do you want to learn?</h2>
+              {[
+                ["Subject", subject, setSubject, 80, "e.g. Operating Systems"],
+                ["Topic", topic, setTopic, 120, "e.g. Deadlocks"],
+              ].map(([label, value, setValue, max, hint]) => (
+                <label key={label} className="block text-[10px] font-semibold text-[#22201A]">
+                  {label}
+                  <input
+                    value={value}
+                    onChange={(event) => setValue(event.target.value)}
+                    maxLength={max}
+                    placeholder={hint}
+                    disabled={busy}
+                    className="mt-2 w-full rounded-lg border border-[#E6E1D3] px-3 py-2.5 text-xs font-normal outline-none focus:border-[#BD7B24]"
+                  />
+                </label>
+              ))}
+              <label className="block text-[10px] font-semibold text-[#22201A]">
+                Level
+                <select
+                  value={level}
+                  onChange={(event) => setLevel(event.target.value)}
+                  disabled={busy}
+                  className="mt-2 w-full rounded-lg border border-[#E6E1D3] bg-white px-3 py-2.5 text-xs font-normal outline-none focus:border-[#BD7B24]"
+                >
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </label>
+            </div>
+          )}
+
           {/* Sources */}
-          <div className="min-w-0 rounded-2xl border border-[#E6E1D3] bg-white p-5 sm:p-6">
+          <div hidden={mode === "topic"} className="min-w-0 rounded-2xl border border-[#E6E1D3] bg-white p-5 sm:p-6">
             <div>
               <h2 className="text-sm font-semibold text-[#22201A]">Choose your sources</h2>
               <p className="mt-1 text-[10px] text-[#8A8473]">
@@ -438,7 +499,7 @@ function CreateFlashcards() {
               </div>
             </div>
 
-            <div className="mt-6 rounded-lg bg-[#F7F4EC] p-3">
+            <div hidden={mode === "topic"} className="mt-6 rounded-lg bg-[#F7F4EC] p-3">
               <p className="text-[9px] font-semibold text-[#22201A]">Selected sources</p>
               <p className="mt-1 text-[9px] text-[#8A8473]">
                 {selectedDocuments.length === 0
@@ -450,7 +511,7 @@ function CreateFlashcards() {
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={busy || selectedDocuments.length === 0}
+              disabled={busy || (mode === "documents" && selectedDocuments.length === 0)}
               className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#22201A] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#3A362C] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {generating ? (

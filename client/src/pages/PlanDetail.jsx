@@ -399,6 +399,8 @@ function PlanDetail() {
                           task={task}
                           weekId={week._id}
                           weeks={weekTitles}
+                          step={plan.weeks.flatMap((w) => w.tasks).findIndex((t) => t._id === task._id) + 1}
+                          planId={plan._id}
                           today={today}
                           busy={busy}
                           onToggle={toggleTask}

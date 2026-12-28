@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:5000/api";
+import { API_URL } from "../config";
 
 // `saveToLibrary` defaults to true so existing callers (the main
 // Documents-page uploader) keep working unchanged. Pass

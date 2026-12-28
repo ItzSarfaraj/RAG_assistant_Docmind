@@ -1,5 +1,7 @@
 import Document from "../models/Document.js";
-import { indexDocument } from "../services/ragService.js";
+import { unlink } from "fs/promises";
+import Chat from "../models/Chat.js";
+import { indexDocument, deleteDocumentIndex } from "../services/ragService.js";
 import path from "path";
 
 // @desc    Upload a document
@@ -178,31 +180,32 @@ const getDocuments = async (req, res) => {
 
 const deleteDocument = async (req, res) => {
   try {
-    const document = await Document.findOne({
-      _id: req.params.id,
-      user: req.user.id,
-    });
+    const document = await Document.findOne({ _id: req.params.id, user: req.user.id });
 
     if (!document) {
-      return res.status(404).json({
-        message: "Document not found",
+      return res.status(404).json({ message: "Document not found" });
+    }
+
+    // 1. Vector index (if this fails, keep the record so the user can retry)
+    await deleteDocumentIndex(document._id.toString());
+
+    // 2. Uploaded file (web and video sources don't have one)
+    if (document.filePath) {
+      await unlink(document.filePath).catch((error) => {
+        if (error.code !== "ENOENT") throw error; // already gone is fine
       });
     }
 
-    await Document.deleteOne({
-      _id: document._id,
-    });
+    // 3. Chat history
+    await Chat.deleteMany({ user: req.user.id, document: document._id });
 
-    res.status(200).json({
-      message: "Document deleted successfully",
-    });
+    // 4. The record itself, last
+    await document.deleteOne();
+
+    res.status(200).json({ message: "Document deleted successfully" });
   } catch (error) {
     console.error("Delete document error:", error.message);
-
-    res.status(500).json({
-      message: "Failed to delete document",
-      error: error.message,
-    });
+    res.status(500).json({ message: "Failed to delete document" });
   }
 };
 
@@ -253,4 +256,24 @@ const updateDocument = async (req, res) => {
   }
 };
 
-export { uploadDocument, getDocuments, deleteDocument, updateDocument };
+const getDocumentFile = async (req, res) => {
+  try {
+    const document = await Document.findOne({ _id: req.params.id, user: req.user.id });
+
+    if (!document?.filePath) {
+      return res.status(404).json({ message: "File not found." });
+    }
+
+    res.setHeader("Cache-Control", "private, no-store");
+    res.sendFile(path.resolve(document.filePath), (error) => {
+      if (error && !res.headersSent) {
+        res.status(404).json({ message: "File not found." });
+      }
+    });
+  } catch (error) {
+    console.error("Get document file error:", error.message);
+    res.status(500).json({ message: "Failed to load file." });
+  }
+};
+
+export { uploadDocument, getDocuments, deleteDocument, updateDocument, getDocumentFile };

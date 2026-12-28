@@ -9,12 +9,12 @@ import mermaid from "mermaid";
 const CLASSIC_CONFIG = {
   startOnLoad: false,
   theme: "default",
-  securityLevel: "loose",
+  securityLevel: "strict",
 };
 
 const SKETCH_CONFIG = {
   startOnLoad: false,
-  securityLevel: "loose",
+  securityLevel: "strict",
   theme: "neutral",
   look: "handDrawn",
   fontFamily: "'Kalam', cursive",

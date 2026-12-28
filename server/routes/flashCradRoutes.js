@@ -7,10 +7,11 @@ import {
   reviewCard,
 } from "../controllers/flashcardController.js";
 import protect from "../middleware/authMiddleware.js";
+import { aiLimiter } from "../middleware/rateLimit.js";
 
 const router = express.Router();
 
-router.post("/generate", protect, createFlashcardSet);
+router.post("/generate", protect,aiLimiter, createFlashcardSet);
 router.get("/", protect, getFlashcardSets);
 router.get("/:id", protect, getFlashcardSet);
 router.get("/:id/due", protect, getDueCards);

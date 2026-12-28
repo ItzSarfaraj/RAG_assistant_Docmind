@@ -36,16 +36,6 @@ app.use(cors());
 
 app.use(express.json());
 
-// Static Uploaded Files
-
-// Makes files inside server/uploads accessible
-// through:
-// http://localhost:5000/uploads/<filename>
-
-app.use(
-  "/uploads",
-  express.static(path.join(__dirname, "uploads")),
-);
 
 // Routes
 

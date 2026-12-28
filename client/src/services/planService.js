@@ -45,6 +45,10 @@ const updateTask = (id, weekId, taskId, changes, token) =>
 const deleteTask = (id, weekId, taskId, token) =>
   request("delete", `/${id}/weeks/${weekId}/tasks/${taskId}`, token, undefined, "Failed to delete the task.");
 
+// new
+const getTaskSources = (id, weekId, taskId, token) =>
+  request("post", `/${id}/weeks/${weekId}/tasks/${taskId}/sources`, token, undefined, "Failed to get sources.");
+
 export {
   listPlans,
   getPlan,
@@ -58,4 +62,5 @@ export {
   addTask,
   updateTask,
   deleteTask,
+  getTaskSources,
 };

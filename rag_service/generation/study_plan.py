@@ -16,6 +16,7 @@ class PlanTask(BaseModel):
     title: str = Field(description="A specific, action-oriented task, for example 'Solve 10 JOIN problems'")
     notes: str = Field(description="1-2 sentences on what to cover and how to practise it")
     minutes: int = Field(description="Estimated minutes for this task, between 15 and 180")
+    search_query: str = Field(description="3-7 word YouTube search for this topic, including the subject")
 
 
 class PlanWeek(BaseModel):
@@ -60,6 +61,7 @@ def _clean_plan(plan: GeneratedPlan, goal: str, weeks: int) -> dict:
             tasks.append({
                 "title": title,
                 "notes": _clean(task.notes, 400),
+                "searchQuery": _clean(task.search_query, 120),
                 "minutes": max(MIN_TASK_MINUTES, min(int(task.minutes), MAX_TASK_MINUTES)),
             })
         if tasks:
@@ -127,3 +129,35 @@ async def generate_study_plan(
     if not plan["weeks"]:
         raise RuntimeError("The model returned no usable plan.")
     return plan
+
+class Source(BaseModel):
+    name: str = Field(description="YouTube channel or teacher name, or website name")
+    search: str = Field(description="What to search on it to find this topic")
+    why: str = Field(description="One short sentence on why it suits this topic and level")
+
+
+class SourceList(BaseModel):
+    youtube: list[Source]
+    websites: list[Source]
+
+
+async def suggest_sources(topic: str, subject: str, level: str) -> dict:
+    prompt = (
+        "Recommend study sources for a student.\n"
+        f"Subject: {_clean(subject, 80)}\n"
+        f"Topic: {_clean(topic, 200)}\n"
+        f"Level: {level}\n\n"
+        "Give 3 YouTube channels or teachers and 3 websites that are well known "
+        "for explaining this well. Only name sources you are confident exist. "
+        "Do not write URLs or video titles. Prefer free sources."
+    )
+    result = await _ask(SourceList, prompt, 0.2, "source suggestion")
+
+    def tidy(items):
+        return [
+            {"name": _clean(s.name, 80), "search": _clean(s.search, 120), "why": _clean(s.why, 200)}
+            for s in items[:3]
+            if _clean(s.name, 80)
+        ]
+
+    return {"youtube": tidy(result.youtube), "websites": tidy(result.websites)}

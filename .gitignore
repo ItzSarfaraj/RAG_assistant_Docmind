@@ -1,6 +1,6 @@
 node_modules/
-venv/
 .env
+venv/
 __pycache__/
-*.pyc
-.chroma/
+server/uploads/
+rag_service/vectorstores/

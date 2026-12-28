@@ -23,3 +23,5 @@ beautifulsoup4
 
 # Video link ingestion (YouTube transcripts)
 youtube-transcript-api
+
+rank-bm25
